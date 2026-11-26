@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    paths: ['www/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Create Capacitor Android project
+        run: |
+          npm init -y >/dev/null
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Sifir Zombi" com.atheef.sifirzombi --web-dir www
+          npx cap add android
+          npx cap sync android
+          # Landscape, fullscreen game activity
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          # App icon
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              [ -f android/app/src/main/res/mipmap-$d/$f.png ] && cp www/icon-192.png android/app/src/main/res/mipmap-$d/$f.png
+            done
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SifirZombi.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SifirZombi-apk
+          path: SifirZombi.apk
+
+      - name: Publish to "apk-latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Sifir Zombi (APK terkini)
+          prerelease: true
+          body: Muat turun SifirZombi.apk dan buka di telefon Android untuk pasang.
+          files: SifirZombi.apk
