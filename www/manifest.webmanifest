@@ -1,7 +1,7 @@
 {
-  "name": "Sifir Zombi",
-  "short_name": "Sifir Zombi",
-  "description": "Permainan tembak sifir (darab) untuk kanak-kanak.",
+  "name": "Atheef dan Matematik",
+  "short_name": "Atheef Matematik",
+  "description": "Permainan tembak zombi untuk belajar matematik sekolah rendah.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

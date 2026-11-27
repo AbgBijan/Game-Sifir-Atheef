@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Sifir Zombi</title>
-<meta name="description" content="Permainan tembak sifir (darab) untuk kanak-kanak.">
+<title>Atheef dan Matematik</title>
+<meta name="description" content="Permainan tembak zombi untuk belajar matematik sekolah rendah.">
 <meta name="theme-color" content="#16241a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,17 +13,17 @@
 <style>
   :root {
     --bg: #16241a;
-    --panel: rgba(12, 20, 14, 0.88);
+    --panel: rgba(12, 20, 14, 0.9);
     --text: #f4f7f0;
     --muted: #b8c4b2;
     --accent: #ffcc33;
     --good: #4cd964;
     --bad: #ff4d4d;
+    --run: #ff8a1f;
     --chip: #2a3d2e;
     --chip-on: #ffcc33;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16241a; } }
-  :root[data-theme="dark"] { --bg: #16241a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
@@ -33,6 +33,10 @@
   }
   #game { position: fixed; inset: 0; }
   #game canvas { display: block; width: 100%; height: 100%; }
+
+  /* Stacked fraction */
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .62em; line-height: 1.05; margin: 0 .12em; }
+  .fr > span:first-child { border-bottom: .09em solid currentColor; padding: 0 .18em; }
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
@@ -48,24 +52,20 @@
   #qbox { text-align: center; }
   #question {
     display: inline-block; background: var(--panel); border: 3px solid var(--accent);
-    border-radius: 18px; padding: 4px 22px; font-weight: 900;
-    font-size: clamp(28px, 8vmin, 60px); line-height: 1.15; box-shadow: 0 6px 18px #0008;
+    border-radius: 18px; padding: 4px 22px; font-weight: 900; white-space: nowrap;
+    font-size: clamp(24px, 7.5vmin, 56px); line-height: 1.2; box-shadow: 0 6px 18px #0008;
   }
   #timer { width: 70%; height: 8px; margin: 6px auto 0; background: #0007; border-radius: 4px; overflow: hidden; display: none; }
   #timer > div { height: 100%; width: 100%; background: var(--accent); transition: background .3s; }
-  #crosshair {
-    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%);
-  }
-  #crosshair::before, #crosshair::after {
-    content: ""; position: absolute; background: #fff; box-shadow: 0 0 3px #000;
-  }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); }
+  #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 3px #000; }
   #crosshair::before { left: 21px; top: 0; width: 4px; height: 46px; }
   #crosshair::after { top: 21px; left: 0; height: 4px; width: 46px; }
   #crosshair i { position: absolute; inset: 13px; border: 3px solid var(--bad); border-radius: 50%; }
   #crosshair.lock i { border-color: var(--good); inset: 9px; }
 
   #banner {
-    position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.8);
+    position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) scale(.8);
     font-weight: 900; font-size: clamp(22px, 6.5vmin, 48px); text-align: center;
     padding: 8px 22px; border-radius: 16px; background: var(--panel); opacity: 0;
     transition: opacity .2s, transform .2s; white-space: nowrap; max-width: 92vw;
@@ -84,13 +84,14 @@
   }
   .btn-fire.on { display: block; }
   .btn-fire:active, .btn-fire.down { transform: translateY(4px); box-shadow: 0 2px 0 #7a1010, 0 4px 10px #0009; }
-  #pauseBtn {
+  .hud-btn {
     position: fixed; pointer-events: auto; display: none;
-    left: max(12px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
     width: 54px; height: 54px; border-radius: 14px; border: 3px solid #fff8; background: var(--panel);
     color: #fff; font-size: 22px; font-weight: 900;
   }
-  #pauseBtn.on { display: block; }
+  .hud-btn.on { display: block; }
+  #pauseBtn { left: max(12px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
+  #centerBtn { left: calc(max(12px, env(safe-area-inset-left)) + 64px); bottom: max(16px, env(safe-area-inset-bottom)); font-size: 26px; }
   #lookHint {
     position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); pointer-events: none;
     background: var(--panel); padding: 8px 16px; border-radius: 12px; font-weight: 700; font-size: clamp(14px, 3.4vmin, 20px);
@@ -100,7 +101,7 @@
 
   /* ---------- Screens ---------- */
   .screen {
-    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    position: fixed; inset: 0; display: none;
     background: radial-gradient(ellipse at center, rgba(20,40,24,.82), rgba(5,10,6,.95));
     padding: 16px; overflow-y: auto; touch-action: pan-y;
   }
@@ -109,33 +110,46 @@
     width: min(720px, 100%); background: var(--panel); border: 2px solid #ffffff22; border-radius: 22px;
     padding: 18px 20px; text-align: center; box-shadow: 0 10px 40px #000a; margin: auto;
   }
-  h1 { margin: 0; font-size: clamp(30px, 8vmin, 56px); font-weight: 900; color: var(--accent); letter-spacing: 1px; text-shadow: 0 4px 0 #6b4b00; }
+  .card.wide { width: min(940px, 100%); }
+  h1 { margin: 0; font-size: clamp(26px, 7vmin, 50px); font-weight: 900; color: var(--accent); letter-spacing: 1px; text-shadow: 0 4px 0 #6b4b00; line-height: 1.1; }
   h1 span { color: var(--good); text-shadow: 0 4px 0 #1b5e20; }
   h2 { margin: 0 0 8px; font-size: clamp(24px, 6vmin, 40px); color: var(--accent); }
-  .sub { color: var(--muted); margin: 4px 0 12px; font-size: clamp(14px, 3.4vmin, 18px); }
+  .sub { color: var(--muted); margin: 4px 0 10px; font-size: clamp(14px, 3.4vmin, 18px); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; text-align: left; }
+  .cols > div { min-width: 0; }
+  @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
   .label { font-weight: 800; margin: 10px 0 6px; text-align: left; font-size: 15px; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips.center { justify-content: center; }
   .chip {
-    min-width: 46px; height: 42px; border-radius: 12px; border: 2px solid #ffffff30; background: var(--chip);
+    min-width: 44px; height: 42px; border-radius: 12px; border: 2px solid #ffffff30; background: var(--chip);
     color: var(--text); font-weight: 900; font-size: 18px; padding: 0 10px; cursor: pointer;
   }
   .chip.on { background: var(--chip-on); color: #2a2000; border-color: #fff; }
-  .chip.small { font-size: 14px; }
+  .chip.small { font-size: 15px; }
   .big {
-    margin-top: 14px; border: 0; border-radius: 16px; padding: 12px 36px; cursor: pointer;
-    font-size: clamp(22px, 5.5vmin, 30px); font-weight: 900; color: #1b3300;
+    margin-top: 14px; border: 0; border-radius: 16px; padding: 12px 34px; cursor: pointer;
+    font-size: clamp(20px, 5.2vmin, 30px); font-weight: 900; color: #1b3300;
     background: linear-gradient(#8ef06e, #3fbf3f); box-shadow: 0 6px 0 #1e6b1e;
   }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e6b1e; }
   .big.alt { background: linear-gradient(#ffe07a, #f2b705); color: #3a2a00; box-shadow: 0 6px 0 #8a6300; }
   .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .how { margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .how { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; }
   .stat { background: #ffffff10; border-radius: 12px; padding: 8px; }
   .stat b { display: block; font-size: 28px; color: var(--accent); }
-  .review { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
-  .review span { background: #ffffff14; border-radius: 10px; padding: 4px 10px; font-weight: 800; }
+  .review { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; font-size: 20px; }
+  .review span.item { background: #ffffff14; border-radius: 10px; padding: 4px 10px; font-weight: 800; }
   .err { color: var(--bad); font-weight: 700; min-height: 1.2em; margin-top: 6px; }
+
+  .set { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; text-align: left; padding: 8px 0; border-bottom: 1px solid #ffffff14; }
+  .set label { font-weight: 800; font-size: 16px; }
+  .set .slider { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .set input[type=range] { flex: 1; min-width: 0; height: 34px; accent-color: var(--accent); touch-action: auto; }
+  .set output { font-weight: 900; color: var(--accent); min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+  #gyroStatus { margin-top: 8px; font-size: 14px; }
+
   #rotate {
     position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
     flex-direction: column; background: var(--bg); text-align: center; padding: 20px; font-size: 20px; font-weight: 800;
@@ -146,14 +160,17 @@
   @media (max-height: 520px) {
     .screen { padding: 8px; }
     .card { padding: 10px 14px; border-radius: 16px; }
-    h1 { font-size: 30px; } h2 { font-size: 24px; margin-bottom: 2px; }
+    h1 { font-size: 26px; } h2 { font-size: 24px; margin-bottom: 2px; }
     .sub { margin: 2px 0 4px; font-size: 14px; }
-    .label { margin: 4px 0 4px; font-size: 13px; }
+    .label { margin: 6px 0 4px; font-size: 13px; }
     .chip { height: 36px; min-width: 40px; font-size: 16px; }
-    .big { margin-top: 8px; padding: 8px 28px; font-size: 22px; }
+    .chip.small { font-size: 14px; }
+    .big { margin-top: 8px; padding: 8px 26px; font-size: 21px; }
     .how { margin-top: 6px; font-size: 12px; line-height: 1.35; }
     .stats { margin: 4px 0; } .stat { padding: 4px; } .stat b { font-size: 22px; }
+    .set { padding: 4px 0; }
   }
+  @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
@@ -168,38 +185,82 @@
   </div>
   <div id="crosshair"><i></i></div>
   <div id="banner"></div>
-  <div id="lookHint">👆 Leret skrin untuk membidik</div>
+  <div id="lookHint"></div>
 </div>
 <div id="damage"></div>
 <button id="fireBtn" class="btn-fire" aria-label="Tembak">TEMBAK</button>
-<button id="pauseBtn" aria-label="Rehat">❚❚</button>
+<button id="pauseBtn" class="hud-btn" aria-label="Rehat">❚❚</button>
+<button id="centerBtn" class="hud-btn" aria-label="Tengahkan pandangan">⌖</button>
 
 <!-- Menu -->
 <div id="menu" class="screen on">
-  <div class="card">
-    <h1>SIFIR <span>ZOMBI</span></h1>
-    <div class="sub" id="welcome">Tembak jawapan yang betul! 🎯</div>
-    <div class="label">Pilih sifir:</div>
-    <div class="chips" id="tables"></div>
-    <div class="chips" style="margin-top:6px">
-      <button class="chip small" id="allBtn">Semua</button>
-      <button class="chip small" id="noneBtn">Kosongkan</button>
-    </div>
-    <div class="label">Tahap:</div>
-    <div class="chips" id="diffs">
-      <button class="chip small" data-d="mudah">😊 Mudah</button>
-      <button class="chip small" data-d="sederhana">😎 Sederhana</button>
-      <button class="chip small" data-d="sukar">😈 Sukar</button>
+  <div class="card wide">
+    <h1>ATHEEF <span>DAN</span> MATEMATIK</h1>
+    <div class="sub" id="welcome">🧟 Serangan Zombi! Tembak jawapan yang betul 🎯</div>
+    <div class="cols">
+      <div>
+        <div class="label">Topik (boleh pilih lebih dari satu):</div>
+        <div class="chips" id="topics"></div>
+        <div class="label">Tahun (Darjah):</div>
+        <div class="chips" id="years"></div>
+        <div class="label">Tahap:</div>
+        <div class="chips" id="diffs">
+          <button class="chip small" data-d="mudah">😊 Mudah</button>
+          <button class="chip small" data-d="sederhana">😎 Sederhana</button>
+          <button class="chip small" data-d="sukar">😈 Sukar</button>
+        </div>
+      </div>
+      <div id="tablesCol">
+        <div class="label">Sifir (untuk darab &amp; bahagi):</div>
+        <div class="chips" id="tables"></div>
+        <div class="chips" style="margin-top:6px">
+          <button class="chip small" id="allBtn">Semua</button>
+          <button class="chip small" id="noneBtn">Kosongkan</button>
+        </div>
+      </div>
     </div>
     <div class="err" id="menuErr"></div>
-    <button class="big" id="startBtn">MULA! ▶</button>
+    <div class="row">
+      <button class="big alt" id="settingsBtn">⚙ Tetapan</button>
+      <button class="big" id="startBtn">MULA! ▶</button>
+    </div>
     <div class="sub" id="best"></div>
     <div class="how">
-      👆 Leret skrin untuk membidik &nbsp;•&nbsp; 🔴 Tekan <b>TEMBAK</b><br>
-      ✅ Tembak jawapan betul &nbsp;•&nbsp; ❌ Jawapan salah jadi <b>ZOMBI</b> 🧟<br>
-      Tembak zombi sebelum ia sampai kepada kamu!<br>
-      <span style="opacity:.7">Komputer: klik skrin, gerak tetikus untuk bidik, klik untuk tembak. Esc untuk rehat.</span>
+      📱 Gerakkan telefon atau 👆 leret skrin untuk membidik &nbsp;•&nbsp; 🔴 Tekan <b>TEMBAK</b><br>
+      ❌ Jawapan salah jadi <b>ZOMBI</b> 🧟 &nbsp;•&nbsp; 🏃 Zombi oren <b>BERLARI</b>! Tembak sebelum ia sampai.
     </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="screen">
+  <div class="card">
+    <h2>⚙ TETAPAN</h2>
+    <div class="set">
+      <label for="sTouch">👆 Kepekaan leret skrin</label><output id="oTouch"></output>
+      <div class="slider"><span>🐢</span><input type="range" id="sTouch" min="0.3" max="3" step="0.1"><span>🐇</span></div>
+    </div>
+    <div class="set">
+      <label for="sGyro">📱 Bidik guna giroskop (gerak telefon)</label><button class="chip small" id="sGyro"></button>
+    </div>
+    <div class="set">
+      <label for="sGyroSens">📱 Kepekaan giroskop</label><output id="oGyro"></output>
+      <div class="slider"><span>🐢</span><input type="range" id="sGyroSens" min="0.3" max="3" step="0.1"><span>🐇</span></div>
+    </div>
+    <div class="set">
+      <label for="sInvX">↔ Terbalikkan giro kiri-kanan</label><button class="chip small" id="sInvX"></button>
+    </div>
+    <div class="set">
+      <label for="sInvY">↕ Terbalikkan giro atas-bawah</label><button class="chip small" id="sInvY"></button>
+    </div>
+    <div class="set">
+      <label for="sAssist">🎯 Bantuan membidik</label><button class="chip small" id="sAssist"></button>
+    </div>
+    <div class="set">
+      <label for="sSound">🔊 Bunyi</label><button class="chip small" id="sSound"></button>
+    </div>
+    <div class="sub" id="gyroStatus"></div>
+    <button class="big" id="settingsDone">OK ✔</button>
   </div>
 </div>
 
@@ -209,6 +270,7 @@
     <h2>REHAT ⏸</h2>
     <div class="row">
       <button class="big" id="resumeBtn">Sambung ▶</button>
+      <button class="big alt" id="pauseSettingsBtn">⚙ Tetapan</button>
       <button class="big alt" id="quitBtn">Menu</button>
     </div>
   </div>
@@ -227,7 +289,7 @@
       <div class="stat">Tertinggi<b id="oBest">0</b></div>
     </div>
     <div id="reviewWrap">
-      <div class="label" style="text-align:center">📚 Ulang kaji sifir ini:</div>
+      <div class="label" style="text-align:center">📚 Ulang kaji soalan ini:</div>
       <div class="review" id="review"></div>
     </div>
     <div class="row">
@@ -247,11 +309,27 @@ import * as THREE from 'three';
    ========================================================= */
 const PLAYER_NAME = 'Atheef';
 const DIFF = {
-  mudah:     { label: 'Mudah',     choices: 3, zSpeed: 0.75, zHp: 2, qTime: 0,  hearts: 5 },
-  sederhana: { label: 'Sederhana', choices: 4, zSpeed: 1.05, zHp: 3, qTime: 15, hearts: 5 },
-  sukar:     { label: 'Sukar',     choices: 5, zSpeed: 1.45, zHp: 3, qTime: 9,  hearts: 3 },
+  mudah:     { choices: 3, zSpeed: 1.0,  zHp: 2, qTime: 0,  hearts: 5, runChance: 0.15 },
+  sederhana: { choices: 4, zSpeed: 1.35, zHp: 3, qTime: 15, hearts: 5, runChance: 0.3 },
+  sukar:     { choices: 5, zSpeed: 1.8,  zHp: 3, qTime: 10, hearts: 3, runChance: 0.45 },
 };
+const RUNNER_SPEED = 2.1;     // runners move this many times faster
 const CORRECT_PER_LEVEL = 5;
+const TOPICS = [
+  { id: 'darab',   label: '✖ Darab' },
+  { id: 'bahagi',  label: '➗ Bahagi' },
+  { id: 'tambah',  label: '➕ Tambah' },
+  { id: 'tolak',   label: '➖ Tolak' },
+  { id: 'pecahan', label: '½ Pecahan' },
+];
+// Default times tables per school year (Tahun), following KSSR progression
+const YEAR_TABLES = {
+  2: [2, 3, 4, 5, 10],
+  3: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+  4: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  5: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  6: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+};
 
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -262,12 +340,168 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+const SET = Object.assign({ touch: 1, gyro: true, gyroSens: 1, invX: false, invY: false, assist: true, sound: true }, store.get('sz_set', {}));
+
+/* =========================================================
+   Numbers & fractions
+   ========================================================= */
+const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+const F = (n, d = 1) => { const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; };
+const I = (n) => ({ n, d: 1 });
+const vKey = (v) => `${v.n}/${v.d}`;
+const vText = (v) => (v.d === 1 ? String(v.n) : `${v.n}/${v.d}`);
+const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const vHTML = (v) => (v.d === 1 ? String(v.n) : fr(v.n, v.d));
+
+/* =========================================================
+   Question generators — ranges follow KSSR Tahun 2–6
+   Each returns { q, full, ans, cands, spread, hint, timeMul }
+   ========================================================= */
+function addPair(Y) {
+  const r = Math.random();
+  if (Y <= 2) {
+    if (r < 0.7) { const a = randInt(10, 89); return [a, randInt(2, 99 - a)]; }
+    return [randInt(1, 6) * 100, randInt(1, 30) * 10];
+  }
+  if (Y === 3) {
+    if (r < 0.6) return [randInt(15, 89), randInt(11, 89)];
+    return [randInt(1, 9) * 100 + randInt(1, 9) * 10, randInt(1, 9) * 10];
+  }
+  if (r < 0.5) return [randInt(101, 899), randInt(11, 99)];
+  const u = Y >= 5 ? 500 : 100;
+  return [randInt(2, Y >= 5 ? 40 : 60) * u, randInt(1, 20) * u];
+}
+
+const GEN = {
+  darab(Y) {
+    let a, b; const r = Math.random();
+    if (Y >= 5 && r < 0.12) { a = randInt(11, 99); b = pick([10, 100]); }
+    else if (Y >= 4 && r < 0.3) { a = randInt(11, Y >= 5 ? 99 : 30); b = randInt(2, 9); }
+    else { a = pick(S.tables) || randInt(2, 9); b = randInt(1, Y <= 2 ? 10 : 12); if (Math.random() < 0.5) [a, b] = [b, a]; }
+    const ans = a * b;
+    return {
+      q: `${a} × ${b} = ?`, full: `${a} × ${b} = ${ans}`, ans: I(ans),
+      cands: [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 1, ans - 1, ans + 10, ans - 10, a + b, ans + a, ans - b],
+      spread: Math.max(5, Math.round(ans * 0.15)),
+      hint: b > 1 ? `${a} × ${b - 1} = ${a * (b - 1)}, tambah ${a} lagi` : `Apa-apa nombor × 1 = nombor itu`,
+      timeMul: ans > 150 ? 1.5 : 1,
+    };
+  },
+  bahagi(Y) {
+    let t, q; const r = Math.random();
+    if (Y >= 4 && r < 0.3) { t = randInt(2, 9); q = randInt(11, Y >= 5 ? 99 : 30); }
+    else { t = pick(S.tables.filter((x) => x > 1)) || randInt(2, 9); q = randInt(1, Y <= 2 ? 10 : 12); }
+    const a = t * q;
+    return {
+      q: `${a} ÷ ${t} = ?`, full: `${a} ÷ ${t} = ${q}`, ans: I(q),
+      cands: [q + 1, q - 1, q + 2, q - 2, t, q + 10, q * 2, a - t], spread: 3,
+      hint: `Fikir: ? × ${t} = ${a}`, timeMul: a > 100 ? 1.6 : 1.15,
+    };
+  },
+  tambah(Y) {
+    const [a, b] = addPair(Y); const ans = a + b; const step = ans >= 1000 ? 100 : 10;
+    return {
+      q: `${a} + ${b} = ?`, full: `${a} + ${b} = ${ans}`, ans: I(ans),
+      cands: [ans + 1, ans - 1, ans + 10, ans - 10, ans + step, ans - step, ans + 100, ans - 100], spread: step * 2,
+      hint: b > 10 && b % 10 ? `${a} + ${b - (b % 10)} = ${a + b - (b % 10)}, kemudian + ${b % 10}` : 'Tambah ikut nilai tempat: ratus, puluh, sa',
+      timeMul: ans > 100 ? 1.4 : 1.1,
+    };
+  },
+  tolak(Y) {
+    const [x, b] = addPair(Y); const a = x + b; const ans = x; const step = a >= 1000 ? 100 : 10;
+    return {
+      q: `${a} − ${b} = ?`, full: `${a} − ${b} = ${ans}`, ans: I(ans),
+      cands: [ans + 1, ans - 1, ans + 10, ans - 10, ans + step, ans - step, a + b, ans + 100, ans - 100], spread: step * 2,
+      hint: `Kira ke atas: ${b} + ? = ${a}`, timeMul: a > 100 ? 1.5 : 1.15,
+    };
+  },
+  pecahan(Y) {
+    const types = ['of'];
+    if (Y >= 3) types.push('equiv', 'simplify');
+    if (Y >= 4) types.push('addSame', 'subSame', 'of');
+    if (Y >= 5) types.push('addDiff', 'mulWhole');
+    if (Y >= 6) types.push('subDiff', 'divWhole');
+    const t = pick(types);
+    if (t === 'of') {
+      const d = Y <= 2 ? pick([2, 4]) : pick([2, 3, 4, 5, 10]);
+      const n = Y >= 3 && Math.random() < 0.5 ? randInt(1, d - 1) : (Y <= 2 && d === 4 && Math.random() < 0.3 ? 3 : 1);
+      const k = randInt(2, Y <= 2 ? 5 : 10); const X = d * k; const ans = n * k;
+      return { q: `${fr(n, d)} daripada ${X} = ?`, full: `${fr(n, d)} daripada ${X} = ${ans}`, ans: I(ans),
+        cands: [k, ans + 1, ans - 1, X - ans, ans + k, ans - k, X / 2], spread: 3,
+        hint: `${X} ÷ ${d} = ${k}${n > 1 ? `, kemudian × ${n}` : ''}`, timeMul: 1.5 };
+    }
+    if (t === 'equiv') {
+      const d = randInt(2, 6), n = randInt(1, d - 1), m = randInt(2, 5), D = d * m, ans = n * m;
+      return { q: `${fr(n, d)} = ${fr('?', D)}`, full: `${fr(n, d)} = ${fr(ans, D)}`, ans: I(ans),
+        cands: [ans + 1, ans - 1, n + m, D - ans, ans + m, m, n], spread: 3,
+        hint: `${d} × ${m} = ${D}, jadi ${n} × ${m} = ?`, timeMul: 1.5 };
+    }
+    if (t === 'simplify') {
+      let n, d; do { d = randInt(2, 6); n = randInt(1, d - 1); } while (gcd(n, d) !== 1);
+      const m = randInt(2, 5), N = n * m, D = d * m;
+      return { q: `Ringkaskan ${fr(N, D)} = ?`, full: `${fr(N, D)} = ${fr(n, d)}`, ans: F(n, d),
+        cands: [F(n + 1, d), F(n, d + 1), F(N - 1, D), F(N, D + 1), F(m, d), F(n, D)], spread: 2,
+        hint: `Bahagi atas dan bawah dengan ${m}`, timeMul: 1.6 };
+    }
+    if (t === 'addSame') {
+      const d = randInt(3, 10), n1 = randInt(1, d - 2), n2 = randInt(1, d - n1 - 1), ans = F(n1 + n2, d);
+      return { q: `${fr(n1, d)} + ${fr(n2, d)} = ?`, full: `${fr(n1, d)} + ${fr(n2, d)} = ${vHTML(ans)}`, ans,
+        cands: [F(n1 + n2, d + d), F(n1 + n2 + 1, d), F(n1 + n2 - 1, d), F(n1 * n2, d), F(n1 + n2, d + 1)], spread: 2,
+        hint: `Penyebut sama: tambah pengangka sahaja (${n1} + ${n2})`, timeMul: 1.6 };
+    }
+    if (t === 'subSame') {
+      const d = randInt(3, 10), n1 = randInt(2, d - 1), n2 = randInt(1, n1 - 1), ans = F(n1 - n2, d);
+      return { q: `${fr(n1, d)} − ${fr(n2, d)} = ?`, full: `${fr(n1, d)} − ${fr(n2, d)} = ${vHTML(ans)}`, ans,
+        cands: [F(n1 - n2 + 1, d), F(n1 - n2 - 1, d), F(n1 - n2, d + 1), F(n1 + n2, d), F(n1 - n2, 2 * d)], spread: 2,
+        hint: `Penyebut sama: tolak pengangka sahaja (${n1} − ${n2})`, timeMul: 1.6 };
+    }
+    if (t === 'addDiff' || t === 'subDiff') {
+      let d1, m, d2, n1, n2, top, guard = 0;
+      do {
+        d1 = randInt(2, 5); m = randInt(2, 3); d2 = d1 * m; n1 = randInt(1, d1 - 1); n2 = randInt(1, d2 - 1);
+        top = t === 'addDiff' ? n1 * m + n2 : n1 * m - n2;
+      } while ((top <= 0 || top > d2) && guard++ < 50);
+      if (top <= 0 || top > d2) { n1 = 1; n2 = 1; top = t === 'addDiff' ? m + 1 : m - 1; }
+      const op = t === 'addDiff' ? '+' : '−', ans = F(top, d2);
+      return { q: `${fr(n1, d1)} ${op} ${fr(n2, d2)} = ?`, full: `${fr(n1, d1)} ${op} ${fr(n2, d2)} = ${vHTML(ans)}`, ans,
+        cands: [F(t === 'addDiff' ? n1 + n2 : Math.abs(n1 - n2) || 1, d1 + d2), F(t === 'addDiff' ? n1 + n2 : Math.abs(n1 - n2) || 1, d2), F(top + 1, d2), F(top, d2 + 1), F(Math.max(1, top - 1), d2)],
+        spread: 2, hint: `Samakan penyebut dulu: ${fr(n1, d1)} = ${fr(n1 * m, d2)}`, timeMul: 2 };
+    }
+    if (t === 'mulWhole') {
+      const d = randInt(2, 6), n = randInt(1, d - 1), W = d * randInt(2, 6), ans = (n * W) / d;
+      return { q: `${fr(n, d)} × ${W} = ?`, full: `${fr(n, d)} × ${W} = ${ans}`, ans: I(ans),
+        cands: [n * W, W / d, ans + 1, ans - 1, ans + n, W - ans], spread: 3,
+        hint: `${W} ÷ ${d} = ${W / d}, kemudian × ${n}`, timeMul: 1.7 };
+    }
+    // divWhole
+    const d = randInt(2, 6), n = randInt(1, d - 1), W = randInt(2, 4), ans = F(n, d * W);
+    return { q: `${fr(n, d)} ÷ ${W} = ?`, full: `${fr(n, d)} ÷ ${W} = ${vHTML(ans)}`, ans,
+      cands: [F(n * W, d), F(n, d + W), F(n + W, d * W), F(n, d * W + 1), F(1, d * W + 1)], spread: 2,
+      hint: `÷ ${W} sama dengan × ${fr(1, W)}`, timeMul: 1.8 };
+  },
+};
+
+function buildChoices(g, n) {
+  const out = new Map([[vKey(g.ans), g.ans]]);
+  const cands = g.cands.map((c) => (typeof c === 'number' ? I(c) : c))
+    .filter((c) => c && Number.isInteger(c.n) && Number.isInteger(c.d) && c.n > 0 && c.d > 0);
+  for (const c of shuffle(cands)) { if (out.size >= n) break; if (!out.has(vKey(c))) out.set(vKey(c), c); }
+  let guard = 0;
+  while (out.size < n && guard++ < 300) {
+    const c = g.ans.d === 1
+      ? I(g.ans.n + randInt(-g.spread, g.spread + Math.floor(guard / 15)))
+      : F(Math.max(1, g.ans.n + randInt(-2, 2)), Math.max(2, g.ans.d + randInt(-2, 3)));
+    if (c.n > 0 && !out.has(vKey(c))) out.set(vKey(c), c);
+  }
+  return shuffle([...out.values()]);
+}
 
 /* =========================================================
    Sound (synthesised with WebAudio — no files needed)
    ========================================================= */
 let actx = null;
 function audio() {
+  if (!SET.sound) return null;
   if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
   if (actx.state === 'suspended') actx.resume();
   return actx;
@@ -299,6 +533,7 @@ const sfx = {
   correct() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.18, i * 0.08)); },
   wrong()   { tone(220, 0.35, 'sawtooth', 0.15, 0, 90); },
   groan()   { tone(rand(70, 95), 0.9, 'sawtooth', 0.09, 0, 45); },
+  screech() { tone(rand(260, 320), 0.5, 'sawtooth', 0.08, 0, 120); },
   hitZ()    { tone(140, 0.08, 'square', 0.12, 0, 80); },
   killZ()   { noise(0.3, 0.25, 600); tone(110, 0.3, 'sawtooth', 0.1, 0, 40); },
   hurt()    { noise(0.25, 0.4, 400); tone(90, 0.3, 'square', 0.15, 0, 50); },
@@ -392,7 +627,6 @@ for (let i = 0; i < 26; i++) {
   if (Math.abs(a) < 1.1 && d > 9 && d < 19) continue; // keep the target area clear
   addGrave(Math.sin(a) * d, -Math.cos(a) * d);
 }
-// Fence behind the targets
 for (let i = -14; i <= 14; i++) {
   const a = i * 0.09, d = 21;
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.3, 0.15), sceneryMat.wood);
@@ -429,26 +663,36 @@ flash.position.set(0, 0.02, -0.64); flash.visible = false; gun.add(flash);
 const flashLight = new THREE.PointLight(0xffd27a, 0, 8); flashLight.position.set(0, 0, -0.8); gun.add(flashLight);
 
 /* =========================================================
-   Textures for number targets / labels
+   Textures for answer targets / labels
    ========================================================= */
-function targetTexture(num) {
+const FONT = 'system-ui, Roboto, Arial, sans-serif';
+function targetTexture(v) {
   return canvasTex(256, 256, (g, w) => {
     const c = w / 2;
     const rings = ['#e63946', '#ffffff', '#e63946', '#ffffff'];
     rings.forEach((col, i) => { g.beginPath(); g.arc(c, c, 126 - i * 16, 0, Math.PI * 2); g.fillStyle = col; g.fill(); });
     g.beginPath(); g.arc(c, c, 126, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = '#222'; g.stroke();
-    g.fillStyle = '#1b1b1b';
-    const s = String(num);
-    g.font = `900 ${s.length >= 3 ? 92 : 118}px system-ui, Roboto, Arial, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(s, c, c + 6);
+    g.fillStyle = '#1b1b1b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (v.d === 1) {
+      const s = String(v.n);
+      const size = s.length >= 5 ? 58 : s.length === 4 ? 70 : s.length === 3 ? 90 : 118;
+      g.font = `900 ${size}px ${FONT}`;
+      g.fillText(s, c, c + 6);
+    } else {
+      const len = Math.max(String(v.n).length, String(v.d).length);
+      const size = len >= 2 ? 66 : 80;
+      g.font = `900 ${size}px ${FONT}`;
+      g.fillText(String(v.n), c, c - 40);
+      g.fillText(String(v.d), c, c + 48);
+      g.fillRect(c - 42 - (len - 1) * 14, c - 1, 84 + (len - 1) * 28, 10);
+    }
   });
 }
 function labelTexture(text, bg = '#b91c1c') {
   return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 26); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.font = '900 72px system-ui, Roboto, Arial, sans-serif';
+    g.fillStyle = '#fff'; g.font = `900 ${text.length > 7 ? 50 : 64}px ${FONT}`;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
   });
 }
@@ -470,8 +714,7 @@ function burst(pos, color, count = 18, speed = 4, life = 0.8) {
 function updateParticles(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.life -= dt;
-    p.v.y -= 9 * dt;
+    p.life -= dt; p.v.y -= 9 * dt;
     p.m.position.addScaledVector(p.v, dt);
     p.m.rotation.x += dt * 6; p.m.rotation.y += dt * 5;
     p.m.material.opacity = Math.max(0, p.life / p.max);
@@ -490,44 +733,31 @@ function tracer(from, to) {
    ========================================================= */
 const S = {
   running: false, paused: false, diff: store.get('sz_diff', 'mudah'),
+  year: store.get('sz_year', 3),
+  topics: store.get('sz_topics', ['darab']),
   tables: store.get('sz_tables', [2, 3, 4, 5, 6, 7, 8, 9]),
   score: 0, hearts: 5, maxHearts: 5, streak: 0, bestStreak: 0, correct: 0, wrong: 0, kills: 0, level: 1,
-  q: null, qTimer: 0, missed: new Map(), lastKey: '',
+  q: null, qTimer: 0, missed: new Map(), lastFull: '',
 };
-const boards = [];   // answer targets
+const boards = [];
 const zombies = [];
-const hittables = []; // root Object3Ds that bullets can hit
-
-/* ---------- Questions ---------- */
-function makeChoices(a, b, n) {
-  const ans = a * b;
-  const cands = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 1, ans - 1, ans + 2, ans - 2,
-    ans + 10, ans - 10, a + b, (a + 1) * (b + 1), (a - 1) * (b - 1), ans + a, ans - b];
-  const set = new Set();
-  shuffle(cands).forEach((v) => { if (v > 0 && v !== ans && set.size < n - 1) set.add(v); });
-  while (set.size < n - 1) { const v = Math.max(1, ans + randInt(-12, 12)); if (v !== ans) set.add(v); }
-  return shuffle([ans, ...set]);
-}
+const hittables = [];
 
 function newQuestion() {
-  let a, b, key, tries = 0;
-  do {
-    a = pick(S.tables); b = randInt(1, 12);
-    if (Math.random() < 0.5) [a, b] = [b, a];
-    key = `${a}x${b}`;
-  } while (key === S.lastKey && tries++ < 10);
-  // Give extra practice on facts missed earlier in this game
+  let g, tries = 0;
   if (S.missed.size && Math.random() < 0.3) {
-    const m = pick([...S.missed.values()]); a = m.a; b = m.b; key = `${a}x${b}`;
+    g = pick([...S.missed.values()]); // extra practice on questions missed earlier
+  } else {
+    do { g = GEN[pick(S.topics)](S.year); } while (g.full === S.lastFull && tries++ < 10);
   }
-  S.lastKey = key;
+  S.lastFull = g.full;
   const d = DIFF[S.diff];
   const n = Math.min(6, d.choices + Math.floor((S.level - 1) / 2));
-  S.q = { a, b, ans: a * b, wrongTries: 0, locked: false };
-  S.qTimer = d.qTime;
-  $('question').textContent = `${a} × ${b} = ?`;
+  S.q = { ...g, wrongTries: 0, locked: false, tmax: d.qTime * (g.timeMul || 1) };
+  S.qTimer = S.q.tmax;
+  $('question').innerHTML = g.q;
   $('question').style.borderColor = 'var(--accent)';
-  spawnBoards(makeChoices(a, b, n));
+  spawnBoards(buildChoices(g, n));
 }
 
 function spawnBoards(values) {
@@ -541,7 +771,7 @@ function spawnBoards(values) {
     const baseY = rand(1.6, 3.4);
     mesh.position.set(Math.sin(ang) * dist, baseY, -Math.cos(ang) * dist);
     mesh.scale.setScalar(0.01);
-    const ent = { kind: 'board', value: v, correct: v === S.q.ans, mesh, baseY, t: 0, phase: rand(0, 6), alive: true };
+    const ent = { kind: 'board', value: v, correct: vKey(v) === vKey(S.q.ans), mesh, baseY, t: 0, phase: rand(0, 6), alive: true };
     mesh.userData.ent = ent;
     scene.add(mesh); boards.push(ent); hittables.push(mesh);
   });
@@ -557,16 +787,18 @@ function removeBoard(ent, pop = true) {
 function clearBoards() { [...boards].forEach((b) => removeBoard(b)); }
 
 /* ---------- Zombies ---------- */
-const SHIRTS = [0x7c3aed, 0xb91c1c, 0x1d4ed8, 0xa16207, 0x0f766e, 0xbe185d];
-function spawnZombie(x, z, value) {
+const SHIRTS = [0x7c3aed, 0xb91c1c, 0x1d4ed8, 0x0f766e, 0xbe185d, 0x4b5563];
+function spawnZombie(x, z, text) {
   const d = DIFF[S.diff];
+  const runner = Math.random() < Math.min(0.7, d.runChance + 0.04 * (S.level - 1));
   const g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
   const mats = {
-    skin: new THREE.MeshLambertMaterial({ color: 0x86c06c }),
-    shirt: new THREE.MeshLambertMaterial({ color: pick(SHIRTS) }),
+    skin: new THREE.MeshLambertMaterial({ color: runner ? 0x9ccf5a : 0x86c06c }),
+    shirt: new THREE.MeshLambertMaterial({ color: runner ? 0xf97316 : pick(SHIRTS) }),
     pants: new THREE.MeshLambertMaterial({ color: 0x334155 }),
   };
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: runner ? 0xffee00 : 0xff2222 });
   const box = (w, h, dd, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m);
   const legs = [];
   for (const sx of [-0.15, 0.15]) {
@@ -574,28 +806,33 @@ function spawnZombie(x, z, value) {
     const leg = box(0.22, 0.82, 0.24, mats.pants); leg.position.y = -0.41; hip.add(leg);
     g.add(hip); legs.push(hip);
   }
-  const torso = box(0.62, 0.78, 0.36, mats.shirt); torso.position.y = 1.2; g.add(torso);
-  const head = box(0.46, 0.46, 0.44, mats.skin); head.position.y = 1.84; g.add(head);
-  for (const sx of [-0.1, 0.1]) { const e = box(0.09, 0.07, 0.02, eyeMat); e.position.set(sx, 1.88, 0.225); g.add(e); }
-  const mouth = box(0.22, 0.05, 0.02, new THREE.MeshBasicMaterial({ color: 0x3b0a0a })); mouth.position.set(0, 1.72, 0.225); g.add(mouth);
+  const torso = box(0.62, 0.78, 0.36, mats.shirt); torso.position.y = 0.38; body.add(torso);
+  const head = box(0.46, 0.46, 0.44, mats.skin); head.position.y = 1.02; body.add(head);
+  for (const sx of [-0.1, 0.1]) { const e = box(0.09, 0.07, 0.02, eyeMat); e.position.set(sx, 1.06, 0.225); body.add(e); }
+  const mouth = box(0.22, 0.05, 0.02, new THREE.MeshBasicMaterial({ color: 0x3b0a0a })); mouth.position.set(0, 0.9, 0.225); body.add(mouth);
   const arms = [];
   for (const sx of [-0.42, 0.42]) {
-    const sh = new THREE.Group(); sh.position.set(sx, 1.5, 0);
+    const sh = new THREE.Group(); sh.position.set(sx, 0.68, 0);
     const arm = box(0.18, 0.18, 0.72, mats.skin); arm.position.z = 0.34; sh.add(arm);
-    g.add(sh); arms.push(sh);
+    body.add(sh); arms.push(sh);
   }
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(`✗ ${value}`), fog: false, depthTest: false }));
+  body.position.y = 0.82;          // pivot at the hips so runners can lean forward
+  if (runner) body.rotation.x = 0.38;
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: labelTexture(runner ? `🏃 ${text}` : `✗ ${text}`, runner ? '#c2410c' : '#b91c1c'), fog: false, depthTest: false }));
   label.scale.set(1.0, 0.5, 1); label.position.y = 2.4; label.renderOrder = 10; g.add(label);
 
   g.position.set(x, 0, z);
   g.scale.setScalar(0.01);
   const speedMul = 1 + 0.08 * (S.level - 1);
-  const ent = { kind: 'zombie', g, mats, legs, arms, label, value, hp: d.zHp, maxHp: d.zHp,
-    speed: d.zSpeed * speedMul * rand(0.85, 1.15), t: rand(0, 6), spawn: 0, state: 'walk', flash: 0, groanAt: rand(1, 4) };
+  const hp = runner ? Math.max(1, d.zHp - 1) : d.zHp;
+  const ent = { kind: 'zombie', g, mats, legs, arms, label, value: text, hp, runner,
+    speed: d.zSpeed * speedMul * rand(0.9, 1.15) * (runner ? RUNNER_SPEED : 1), t: rand(0, 6), spawn: 0, state: 'walk', flash: 0, groanAt: rand(1, 4) };
   g.traverse((o) => { o.userData.ent = ent; });
   scene.add(g); zombies.push(ent); hittables.push(g);
-  burst(new THREE.Vector3(x, 1, z), [0x4ade80, 0x166534, 0x86efac], 24, 4, 0.9);
-  sfx.groan();
+  burst(new THREE.Vector3(x, 1, z), runner ? [0xf97316, 0xfacc15, 0x9a3412] : [0x4ade80, 0x166534, 0x86efac], 24, 4, 0.9);
+  runner ? sfx.screech() : sfx.groan();
+  if (runner) setTimeout(() => S.running && showBanner('🏃 ZOMBI BERLARI!<small>Cepat, tembak dia!</small>', 'var(--run)', 1100), 700);
   return ent;
 }
 function removeZombie(ent) {
@@ -618,11 +855,11 @@ function entCenter(ent, out) {
   if (ent.kind === 'board') return out.copy(ent.mesh.position);
   return out.copy(ent.g.position).setY(1.3);
 }
-// Aim assist: find what's under (or very near) the crosshair
 function findTarget() {
   raycaster.setFromCamera(CENTER, camera);
   const hits = raycaster.intersectObjects(hittables, true);
   for (const h of hits) { const e = h.object.userData.ent; if (e && (e.kind === 'board' ? e.alive : e.state === 'walk')) return { ent: e, point: h.point }; }
+  if (!SET.assist) return null;
   camera.getWorldDirection(camDir);
   let best = null, bestAng = 0.07;
   for (const e of [...zombies.filter((z) => z.state === 'walk'), ...boards.filter((b) => b.alive)]) {
@@ -641,7 +878,6 @@ function fire() {
   sfx.shoot();
   recoil = 1; flash.visible = true; flashLight.intensity = 3;
   setTimeout(() => { flash.visible = false; flashLight.intensity = 0; }, 50);
-
   const muzzle = new THREE.Vector3(); flash.getWorldPosition(muzzle);
   const target = findTarget();
   if (!target) {
@@ -656,36 +892,37 @@ function fire() {
 
 function hitBoard(ent) {
   if (!S.q || S.q.locked || !ent.alive) return;
-  const { a, b, ans } = S.q;
+  const q = S.q;
   if (ent.correct) {
-    S.q.locked = true;
+    q.locked = true;
     S.correct++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);
-    const pts = 10 + Math.min(S.streak - 1, 10) * 2 + (S.q.wrongTries === 0 ? 5 : 0);
+    const pts = 10 + Math.min(S.streak - 1, 10) * 2 + (q.wrongTries === 0 ? 5 : 0);
     S.score += pts;
     burst(ent.mesh.position, [0x4ade80, 0xfacc15, 0x60a5fa, 0xf472b6], 40, 6, 1.1);
     removeBoard(ent, false);
     clearBoards();
     sfx.correct();
-    $('question').textContent = `${a} × ${b} = ${ans}`;
+    $('question').innerHTML = q.full;
     $('question').style.borderColor = 'var(--good)';
     const praise = pick(['BETUL! 🎉', 'HEBAT! 🌟', 'BAGUS! 👍', 'TERBAIK! 🏆', 'PANDAI! 🧠']);
-    showBanner(`${praise}<small>${a} × ${b} = ${ans}  (+${pts})</small>`, 'var(--good)');
-    if (S.correct % CORRECT_PER_LEVEL === 0) {
+    showBanner(`${praise}<small>${q.full} &nbsp;(+${pts})</small>`, 'var(--good)');
+    const levelUp = S.correct % CORRECT_PER_LEVEL === 0;
+    if (levelUp) {
       S.level++;
       setTimeout(() => { if (S.running) { sfx.level(); showBanner(`NAIK LEVEL ${S.level}! 🚀`, 'var(--accent)'); } }, 900);
     }
     updateHud();
-    setTimeout(() => { if (S.running) newQuestion(); }, S.correct % CORRECT_PER_LEVEL === 0 ? 2000 : 1100);
+    setTimeout(() => { if (S.running) newQuestion(); }, levelUp ? 2000 : 1100);
   } else {
-    S.wrong++; S.streak = 0; S.q.wrongTries++;
-    S.missed.set(`${a}x${b}`, { a, b });
+    S.wrong++; S.streak = 0; q.wrongTries++;
+    const { wrongTries, locked, tmax, ...gen } = q;
+    S.missed.set(q.full, gen);
     sfx.wrong();
     const p = ent.mesh.position;
-    spawnZombie(p.x, p.z, ent.value);
+    spawnZombie(p.x, p.z, vText(ent.value));
     removeBoard(ent, false);
-    let hint = 'Jawapan salah jadi zombi! Tembak dia!';
-    if (S.q.wrongTries >= 2) hint = b > 1 ? `Petunjuk: ${a} × ${b - 1} = ${a * (b - 1)}, tambah ${a} lagi` : `Petunjuk: ${a} × 1 = ${a}`;
-    showBanner(`SALAH! 🧟<small>${hint}</small>`, 'var(--bad)', S.q.wrongTries >= 2 ? 2600 : 1400);
+    const hint = q.wrongTries >= 2 ? `Petunjuk: ${q.hint}` : 'Jawapan salah jadi zombi! Tembak dia!';
+    showBanner(`SALAH! 🧟<small>${hint}</small>`, 'var(--bad)', q.wrongTries >= 2 ? 2800 : 1400);
     updateHud();
   }
 }
@@ -693,11 +930,10 @@ function hitBoard(ent) {
 function hitZombie(z, point) {
   z.hp--; z.flash = 0.12;
   burst(point, [0x4ade80, 0x15803d], 8, 3, 0.4);
-  // knock back
   tmpV.copy(z.g.position).setY(0).normalize();
-  z.g.position.addScaledVector(tmpV, 0.35);
+  z.g.position.addScaledVector(tmpV, z.runner ? 0.6 : 0.35);
   if (z.hp <= 0) {
-    z.state = 'dying'; z.t = 0; S.kills++; S.score += 5;
+    z.state = 'dying'; z.t = 0; S.kills++; S.score += z.runner ? 10 : 5;
     sfx.killZ();
     const hi = hittables.indexOf(z.g); if (hi >= 0) hittables.splice(hi, 1);
     updateHud();
@@ -733,16 +969,31 @@ function updateHud() {
   $('streak').textContent = S.streak;
 }
 function showScreen(id) {
-  for (const s of ['menu', 'pause', 'over']) $(s).classList.toggle('on', s === id);
+  for (const s of ['menu', 'pause', 'over', 'settings']) $(s).classList.toggle('on', s === id);
   const playing = id === null;
-  $('hud').classList.toggle('on', playing || id === 'pause');
+  $('hud').classList.toggle('on', playing || id === 'pause' || (id === 'settings' && S.running));
   $('fireBtn').classList.toggle('on', playing && isTouch);
   $('pauseBtn').classList.toggle('on', playing);
+  $('centerBtn').classList.toggle('on', playing && isTouch);
   document.body.classList.toggle('playing', playing);
 }
 
 /* ---------- Menu ---------- */
-const tablesEl = $('tables');
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const topicsEl = $('topics'), yearsEl = $('years'), tablesEl = $('tables');
+TOPICS.forEach((t) => {
+  const b = document.createElement('button'); b.className = 'chip small'; b.textContent = t.label; b.dataset.t = t.id;
+  b.onclick = () => { const s = new Set(S.topics); s.has(t.id) ? s.delete(t.id) : s.add(t.id); S.topics = TOPICS.map((x) => x.id).filter((x) => s.has(x)); renderMenu(); };
+  topicsEl.appendChild(b);
+});
+const allTopics = document.createElement('button'); allTopics.className = 'chip small'; allTopics.textContent = '🎲 Campur semua';
+allTopics.onclick = () => { S.topics = TOPICS.map((x) => x.id); renderMenu(); };
+topicsEl.appendChild(allTopics);
+for (let y = 2; y <= 6; y++) {
+  const b = document.createElement('button'); b.className = 'chip small'; b.textContent = y; b.dataset.y = y;
+  b.onclick = () => { S.year = y; S.tables = [...YEAR_TABLES[y]]; renderMenu(); };
+  yearsEl.appendChild(b);
+}
 for (let i = 1; i <= 12; i++) {
   const btn = document.createElement('button');
   btn.className = 'chip'; btn.textContent = i; btn.dataset.n = i;
@@ -753,18 +1004,27 @@ $('allBtn').onclick = () => { S.tables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 $('noneBtn').onclick = () => { S.tables = []; renderMenu(); };
 document.querySelectorAll('#diffs .chip').forEach((b) => { b.onclick = () => { S.diff = b.dataset.d; renderMenu(); }; });
 function renderMenu() {
+  topicsEl.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', S.topics.includes(b.dataset.t)));
+  allTopics.classList.toggle('on', S.topics.length === TOPICS.length);
+  yearsEl.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', +b.dataset.y === S.year));
   tablesEl.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', S.tables.includes(+b.dataset.n)));
   document.querySelectorAll('#diffs .chip').forEach((b) => b.classList.toggle('on', b.dataset.d === S.diff));
+  const usesTables = S.topics.includes('darab') || S.topics.includes('bahagi');
+  $('tablesCol').style.opacity = usesTables ? 1 : 0.35;
+  $('tablesCol').style.pointerEvents = usesTables ? 'auto' : 'none';
   const best = store.get('sz_best', 0);
   $('best').textContent = best ? `🏆 Markah tertinggi: ${best}` : '';
   $('menuErr').textContent = '';
 }
-$('welcome').textContent = `Hai ${PLAYER_NAME}! Tembak jawapan yang betul! 🎯`;
+$('welcome').textContent = `Hai ${PLAYER_NAME}! 🧟 Serangan Zombi! Tembak jawapan yang betul 🎯`;
 renderMenu();
 
 $('startBtn').onclick = () => {
-  if (!S.tables.length) { $('menuErr').textContent = 'Pilih sekurang-kurangnya satu sifir!'; return; }
-  store.set('sz_tables', S.tables); store.set('sz_diff', S.diff);
+  if (!S.topics.length) { $('menuErr').textContent = 'Pilih sekurang-kurangnya satu topik!'; return; }
+  const usesTables = S.topics.includes('darab') || S.topics.includes('bahagi');
+  if (usesTables && !S.tables.length) { $('menuErr').textContent = 'Pilih sekurang-kurangnya satu sifir!'; return; }
+  store.set('sz_tables', S.tables); store.set('sz_diff', S.diff); store.set('sz_year', S.year); store.set('sz_topics', S.topics);
+  askMotionPermission();
   goFullscreen();
   startGame();
 };
@@ -778,23 +1038,23 @@ function goFullscreen() {
   } catch {}
 }
 
-function resetWorld() {
-  clearBoards();
-  [...zombies].forEach(removeZombie);
-}
+function resetWorld() { clearBoards(); [...zombies].forEach(removeZombie); }
 
 function startGame() {
   audio();
   resetWorld();
   const d = DIFF[S.diff];
   Object.assign(S, { running: true, paused: false, score: 0, hearts: d.hearts, maxHearts: d.hearts, streak: 0, bestStreak: 0,
-    correct: 0, wrong: 0, kills: 0, level: 1, missed: new Map(), lastKey: '' });
+    correct: 0, wrong: 0, kills: 0, level: 1, missed: new Map(), lastFull: '' });
   yaw = 0; pitch = 0;
   $('timer').style.display = d.qTime ? 'block' : 'none';
   updateHud();
   showScreen(null);
   newQuestion();
-  if (isTouch) { $('lookHint').classList.add('show'); setTimeout(() => $('lookHint').classList.remove('show'), 3500); }
+  if (isTouch) {
+    $('lookHint').textContent = SET.gyro && gyroSeen ? '📱 Gerakkan telefon untuk membidik' : '👆 Leret skrin untuk membidik';
+    $('lookHint').classList.add('show'); setTimeout(() => $('lookHint').classList.remove('show'), 3500);
+  }
 }
 
 function gameOver() {
@@ -810,7 +1070,7 @@ function gameOver() {
     ? `🏆 MARKAH TERTINGGI BARU! Ketepatan ${acc}%`
     : `Ketepatan ${acc}% • Rentetan terbaik ${S.bestStreak} 🔥`;
   const rev = $('review'); rev.innerHTML = '';
-  [...S.missed.values()].forEach(({ a, b }) => { const s = document.createElement('span'); s.textContent = `${a} × ${b} = ${a * b}`; rev.appendChild(s); });
+  [...S.missed.values()].forEach((g) => { const s = document.createElement('span'); s.className = 'item'; s.innerHTML = g.full; rev.appendChild(s); });
   $('reviewWrap').style.display = S.missed.size ? 'block' : 'none';
   setTimeout(() => showScreen('over'), 700);
 }
@@ -827,12 +1087,36 @@ $('resumeBtn').onclick = resumeGame;
 $('quitBtn').onclick = () => { S.running = false; S.paused = false; resetWorld(); renderMenu(); showScreen('menu'); };
 $('againBtn').onclick = () => { goFullscreen(); startGame(); };
 $('menuBtn').onclick = () => { resetWorld(); renderMenu(); showScreen('menu'); };
+$('centerBtn').onclick = () => { yaw = 0; pitch = 0; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
+/* ---------- Settings ---------- */
+let settingsFrom = 'menu';
+const onOff = (v) => (v ? 'Hidup' : 'Mati');
+function renderSettings() {
+  $('sTouch').value = SET.touch; $('oTouch').textContent = `${(+SET.touch).toFixed(1)}×`;
+  $('sGyroSens').value = SET.gyroSens; $('oGyro').textContent = `${(+SET.gyroSens).toFixed(1)}×`;
+  for (const [id, k] of [['sGyro', 'gyro'], ['sInvX', 'invX'], ['sInvY', 'invY'], ['sAssist', 'assist'], ['sSound', 'sound']]) {
+    $(id).textContent = onOff(SET[k]); $(id).classList.toggle('on', !!SET[k]);
+  }
+  $('gyroStatus').textContent = gyroSeen
+    ? '✅ Giroskop dikesan. Pegang telefon di depan muka dan pusing badan untuk membidik.'
+    : (isTouch ? '⚠ Giroskop belum dikesan. Gerakkan telefon sedikit, atau guna leret skrin.' : 'Giroskop hanya untuk telefon / tablet.');
+}
+function saveSettings() { store.set('sz_set', SET); renderSettings(); }
+$('sTouch').oninput = (e) => { SET.touch = +e.target.value; saveSettings(); };
+$('sGyroSens').oninput = (e) => { SET.gyroSens = +e.target.value; saveSettings(); };
+for (const [id, k] of [['sGyro', 'gyro'], ['sInvX', 'invX'], ['sInvY', 'invY'], ['sAssist', 'assist'], ['sSound', 'sound']]) {
+  $(id).onclick = () => { SET[k] = !SET[k]; if (k === 'gyro' && SET.gyro) askMotionPermission(); saveSettings(); };
+}
+function openSettings(from) { settingsFrom = from; renderSettings(); showScreen('settings'); }
+$('settingsBtn').onclick = () => openSettings('menu');
+$('pauseSettingsBtn').onclick = () => openSettings('pause');
+$('settingsDone').onclick = () => showScreen(settingsFrom);
+
 /* =========================================================
-   Controls: touch-drag to aim + fire button; mouse on desktop
+   Controls: gyroscope + touch-drag to aim, fire button; mouse on desktop
    ========================================================= */
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 let yaw = 0, pitch = 0;
 const YAW_MAX = 1.35, PITCH_MIN = -0.45, PITCH_MAX = 0.55;
 let lookId = null, lastX = 0, lastY = 0;
@@ -842,6 +1126,36 @@ function look(dx, dy, sens) {
   yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw - dx * sens));
   pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch - dy * sens));
 }
+
+// Gyroscope: integrate the phone's rotation rate, converted to screen axes.
+let gyroSeen = false;
+function askMotionPermission() {
+  try {
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().catch(() => {});
+    }
+  } catch {}
+}
+window.addEventListener('devicemotion', (e) => {
+  const r = e.rotationRate;
+  if (!r || r.beta == null || r.gamma == null) return;
+  if (!gyroSeen && (Math.abs(r.beta) + Math.abs(r.gamma) + Math.abs(r.alpha || 0)) > 0) {
+    gyroSeen = true; if ($('settings').classList.contains('on')) renderSettings();
+  }
+  if (!SET.gyro || !S.running || S.paused) return;
+  let dt = e.interval || 16;
+  dt = dt > 1 ? dt / 1000 : dt;           // spec says ms; some old browsers give seconds
+  dt = Math.min(dt, 0.1);
+  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  // rotationRate: beta = around device X, gamma = around device Y (deg/s)
+  const aboutScreenX = r.beta * c - r.gamma * s;   // tilting up / down
+  const aboutScreenY = r.beta * s + r.gamma * c;   // turning left / right
+  const k = (Math.PI / 180) * SET.gyroSens * dt;
+  yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw + aboutScreenY * k * (SET.invX ? -1 : 1)));
+  pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch + aboutScreenX * k * (SET.invY ? -1 : 1)));
+});
+
 canvas.addEventListener('pointerdown', (e) => {
   if (!S.running || S.paused) return;
   if (e.pointerType === 'mouse') {
@@ -853,11 +1167,11 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement === canvas && S.running && !S.paused) look(e.movementX, e.movementY, 0.0022);
+    if (document.pointerLockElement === canvas && S.running && !S.paused) look(e.movementX, e.movementY, 0.0022 * SET.touch);
     return;
   }
   if (e.pointerId !== lookId) return;
-  const sens = 2.6 / Math.max(innerWidth, innerHeight);
+  const sens = (2.6 / Math.max(innerWidth, innerHeight)) * SET.touch;
   look(e.clientX - lastX, e.clientY - lastY, sens);
   lastX = e.clientX; lastY = e.clientY;
 });
@@ -896,24 +1210,22 @@ const clock = new THREE.Clock();
 let menuSpin = 0;
 function update(dt) {
   const t = clock.elapsedTime;
-  // Per-question timer
   const d = DIFF[S.diff];
-  if (d.qTime && S.q && !S.q.locked) {
+  if (S.q && S.q.tmax && !S.q.locked) {
     S.qTimer -= dt;
-    const frac = Math.max(0, S.qTimer / d.qTime);
+    const frac = Math.max(0, S.qTimer / S.q.tmax);
     const bar = $('timer').firstElementChild;
     bar.style.width = (frac * 100) + '%';
     bar.style.background = frac < 0.3 ? 'var(--bad)' : 'var(--accent)';
     if (S.qTimer <= 0) {
-      S.qTimer = d.qTime;
+      S.qTimer = S.q.tmax;
       const wrongs = boards.filter((b) => b.alive && !b.correct);
-      if (wrongs.length) { const w = pick(wrongs); spawnZombie(w.mesh.position.x, w.mesh.position.z, w.value); removeBoard(w, false); }
+      if (wrongs.length) { const w = pick(wrongs); spawnZombie(w.mesh.position.x, w.mesh.position.z, vText(w.value)); removeBoard(w, false); }
       else { const a = rand(-0.8, 0.8); spawnZombie(Math.sin(a) * 16, -Math.cos(a) * 16, '?'); }
       S.streak = 0; updateHud();
       showBanner('MASA TAMAT! ⏰<small>Cepat, zombi datang!</small>', 'var(--bad)');
     }
   }
-  // Boards: grow in, bob, face player
   for (const b of boards) {
     b.t += dt;
     const s = Math.min(1, b.t * 3);
@@ -921,7 +1233,6 @@ function update(dt) {
     b.mesh.position.y = b.baseY + Math.sin(t * 1.6 + b.phase) * 0.18;
     b.mesh.lookAt(camera.position);
   }
-  // Zombies
   for (let i = zombies.length - 1; i >= 0; i--) {
     const z = zombies[i];
     z.t += dt;
@@ -938,32 +1249,31 @@ function update(dt) {
       const step = z.speed * dt * (z.spawn < 1 ? 0.2 : 1);
       pos.x -= (pos.x / dist) * step; pos.z -= (pos.z / dist) * step;
       z.g.lookAt(camera.position.x, 0, camera.position.z);
-      const sw = Math.sin(z.t * 6 * z.speed);
-      z.legs[0].rotation.x = sw * 0.6; z.legs[1].rotation.x = -sw * 0.6;
-      z.arms[0].rotation.x = -0.1 + Math.sin(z.t * 3) * 0.15; z.arms[1].rotation.x = -0.1 - Math.sin(z.t * 3) * 0.15;
-      z.g.position.y = Math.abs(sw) * 0.06;
-      z.groanAt -= dt; if (z.groanAt <= 0) { z.groanAt = rand(3, 6); if (dist < 12) sfx.groan(); }
+      const freq = z.runner ? 11 : 6 * z.speed;
+      const sw = Math.sin(z.t * freq);
+      const swing = z.runner ? 0.95 : 0.6;
+      z.legs[0].rotation.x = sw * swing; z.legs[1].rotation.x = -sw * swing;
+      if (z.runner) { z.arms[0].rotation.x = -0.5 + sw * 0.6; z.arms[1].rotation.x = -0.5 - sw * 0.6; }
+      else { z.arms[0].rotation.x = -0.1 + Math.sin(z.t * 3) * 0.15; z.arms[1].rotation.x = -0.1 - Math.sin(z.t * 3) * 0.15; }
+      z.g.position.y = Math.abs(sw) * (z.runner ? 0.12 : 0.06);
+      z.groanAt -= dt; if (z.groanAt <= 0) { z.groanAt = rand(3, 6); if (dist < 12) (z.runner ? sfx.screech : sfx.groan)(); }
     } else if (z.state === 'dying') {
-      z.g.rotation.x = Math.max(-Math.PI / 2, -z.t * 4) ;
+      z.g.rotation.x = Math.max(-Math.PI / 2, -z.t * 4);
       z.label.visible = false;
       if (z.t > 0.5) z.g.position.y -= dt * 1.5;
       if (z.t > 1.3) removeZombie(z);
     }
   }
-  // Danger indicator: crosshair turns green when over a target
-  const tgt = findTarget();
-  $('crosshair').classList.toggle('lock', !!tgt);
+  $('crosshair').classList.toggle('lock', !!findTarget());
 }
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (S.running && !S.paused) update(dt);
-  if (!S.running && $('menu').classList.contains('on')) { menuSpin += dt * 0.12; yaw = Math.sin(menuSpin) * 0.6; pitch = 0.05; }
-  // Camera
+  if (!S.running && !$('over').classList.contains('on')) { menuSpin += dt * 0.12; yaw = Math.sin(menuSpin) * 0.6; pitch = 0.05; }
   shake = Math.max(0, shake - dt);
   camera.rotation.y = yaw + (shake ? rand(-1, 1) * shake * 0.08 : 0);
   camera.rotation.x = pitch + (shake ? rand(-1, 1) * shake * 0.08 : 0);
-  // Gun recoil / sway
   recoil = Math.max(0, recoil - dt * 8);
   gun.position.set(GUN_REST.x, GUN_REST.y + Math.sin(clock.elapsedTime * 2) * 0.006, GUN_REST.z + recoil * 0.08);
   gun.rotation.x = recoil * 0.25;
@@ -978,11 +1288,11 @@ function frame() {
 requestAnimationFrame(frame);
 
 // Offline support (installable on Android home screen)
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self) {
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self && !window.Capacitor) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
-// Debug/test hook
-window.__sz = { S, boards, zombies, fire, setAim: (y, p) => { yaw = y; pitch = p; } };
+// Test hook
+window.__sz = { S, SET, GEN, buildChoices, boards, zombies, fire, setAim: (y, p) => { yaw = y; pitch = p; }, getAim: () => [yaw, pitch] };
 </script>
 </body>
 </html>

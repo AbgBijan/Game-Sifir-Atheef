@@ -1,5 +1,5 @@
 // Caches the game so it works offline after the first visit.
-const CACHE = 'sifir-zombi-v1';
+const CACHE = 'atheef-matematik-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './lib/three.module.min.js', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
