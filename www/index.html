@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Atheef dan Matematik</title>
-<meta name="description" content="Permainan tembak zombi untuk belajar matematik sekolah rendah.">
+<meta name="description" content="A zombie shooting game for learning primary school math, in English and Malay.">
 <meta name="theme-color" content="#16241a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <style>
   :root {
     --bg: #16241a;
-    --panel: rgba(12, 20, 14, 0.9);
+    --panel: rgba(12, 20, 14, 0.92);
     --text: #f4f7f0;
     --muted: #b8c4b2;
     --accent: #ffcc33;
@@ -22,19 +22,18 @@
     --run: #ff8a1f;
     --chip: #2a3d2e;
     --chip-on: #ffcc33;
+    --coin: #ffd23f;
     color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    user-select: none; -webkit-user-select: none; touch-action: none;
-    overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
   }
+  button { font-family: inherit; }
   #game { position: fixed; inset: 0; }
   #game canvas { display: block; width: 100%; height: 100%; }
-
-  /* Stacked fraction */
   .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .62em; line-height: 1.05; margin: 0 .12em; }
   .fr > span:first-child { border-bottom: .09em solid currentColor; padding: 0 .18em; }
 
@@ -43,12 +42,13 @@
   #hud.on { display: block; }
   #topbar {
     position: absolute; top: max(8px, env(safe-area-inset-top)); left: 0; right: 0;
-    display: flex; justify-content: space-between; align-items: flex-start;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   }
   #hearts { font-size: clamp(18px, 4.2vmin, 30px); letter-spacing: 2px; filter: drop-shadow(0 2px 2px #0008); min-width: 120px; }
-  #stats { text-align: right; font-weight: 800; font-size: clamp(14px, 3.4vmin, 22px); text-shadow: 0 2px 3px #000a; min-width: 120px; }
+  #stats { text-align: right; font-weight: 800; font-size: clamp(14px, 3.4vmin, 22px); text-shadow: 0 2px 3px #000a; min-width: 120px; line-height: 1.25; }
   #stats .lvl { color: var(--accent); }
+  #stats .coin { color: var(--coin); }
   #qbox { text-align: center; }
   #question {
     display: inline-block; background: var(--panel); border: 3px solid var(--accent);
@@ -63,7 +63,6 @@
   #crosshair::after { top: 21px; left: 0; height: 4px; width: 46px; }
   #crosshair i { position: absolute; inset: 13px; border: 3px solid var(--bad); border-radius: 50%; }
   #crosshair.lock i { border-color: var(--good); inset: 9px; }
-
   #banner {
     position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) scale(.8);
     font-weight: 900; font-size: clamp(22px, 6.5vmin, 48px); text-align: center;
@@ -72,7 +71,14 @@
   }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #banner small { display: block; font-size: .5em; font-weight: 700; color: var(--muted); white-space: normal; }
+  #coinPop {
+    position: absolute; right: max(16px, env(safe-area-inset-right)); top: 120px; font-weight: 900; color: var(--coin);
+    font-size: clamp(20px, 5vmin, 32px); text-shadow: 0 2px 4px #000; opacity: 0; transition: opacity .3s, transform .9s;
+  }
+  #coinPop.show { opacity: 1; transform: translateY(-20px); }
   #damage { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 40%, rgba(220,0,0,.75)); opacity: 0; transition: opacity .35s; }
+  #fade { position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity .45s; z-index: 30; }
+  #fade.on { opacity: 1; }
 
   .btn-fire {
     position: fixed; pointer-events: auto;
@@ -92,6 +98,13 @@
   .hud-btn.on { display: block; }
   #pauseBtn { left: max(12px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
   #centerBtn { left: calc(max(12px, env(safe-area-inset-left)) + 64px); bottom: max(16px, env(safe-area-inset-bottom)); font-size: 26px; }
+  #weaponBtn {
+    left: max(12px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px);
+    width: auto; min-width: 118px; height: 58px; padding: 0 12px; font-size: 16px; text-align: left; border-color: var(--accent);
+  }
+  #weaponBtn.on { display: flex; align-items: center; gap: 8px; }
+  #weaponBtn b { font-size: 28px; }
+  #weaponBtn small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
   #lookHint {
     position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); pointer-events: none;
     background: var(--panel); padding: 8px 16px; border-radius: 12px; font-weight: 700; font-size: clamp(14px, 3.4vmin, 20px);
@@ -101,7 +114,7 @@
 
   /* ---------- Screens ---------- */
   .screen {
-    position: fixed; inset: 0; display: none;
+    position: fixed; inset: 0; display: none; z-index: 10;
     background: radial-gradient(ellipse at center, rgba(20,40,24,.82), rgba(5,10,6,.95));
     padding: 16px; overflow-y: auto; touch-action: pan-y;
   }
@@ -110,45 +123,119 @@
     width: min(720px, 100%); background: var(--panel); border: 2px solid #ffffff22; border-radius: 22px;
     padding: 18px 20px; text-align: center; box-shadow: 0 10px 40px #000a; margin: auto;
   }
-  .card.wide { width: min(940px, 100%); }
+  .card.wide { width: min(960px, 100%); }
   h1 { margin: 0; font-size: clamp(26px, 7vmin, 50px); font-weight: 900; color: var(--accent); letter-spacing: 1px; text-shadow: 0 4px 0 #6b4b00; line-height: 1.1; }
   h1 span { color: var(--good); text-shadow: 0 4px 0 #1b5e20; }
   h2 { margin: 0 0 8px; font-size: clamp(24px, 6vmin, 40px); color: var(--accent); }
   .sub { color: var(--muted); margin: 4px 0 10px; font-size: clamp(14px, 3.4vmin, 18px); }
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .pill { background: #ffffff14; border-radius: 999px; padding: 6px 14px; font-weight: 900; font-size: 16px; }
+  .pill.coin { color: var(--coin); }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; text-align: left; }
   .cols > div { min-width: 0; }
   @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
   .label { font-weight: 800; margin: 10px 0 6px; text-align: left; font-size: 15px; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips.center { justify-content: center; }
   .chip {
     min-width: 44px; height: 42px; border-radius: 12px; border: 2px solid #ffffff30; background: var(--chip);
     color: var(--text); font-weight: 900; font-size: 18px; padding: 0 10px; cursor: pointer;
   }
   .chip.on { background: var(--chip-on); color: #2a2000; border-color: #fff; }
   .chip.small { font-size: 15px; }
+  .chip:disabled { opacity: .45; }
   .big {
-    margin-top: 14px; border: 0; border-radius: 16px; padding: 12px 34px; cursor: pointer;
-    font-size: clamp(20px, 5.2vmin, 30px); font-weight: 900; color: #1b3300;
+    margin-top: 14px; border: 0; border-radius: 16px; padding: 12px 30px; cursor: pointer;
+    font-size: clamp(19px, 5vmin, 28px); font-weight: 900; color: #1b3300;
     background: linear-gradient(#8ef06e, #3fbf3f); box-shadow: 0 6px 0 #1e6b1e;
   }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e6b1e; }
   .big.alt { background: linear-gradient(#ffe07a, #f2b705); color: #3a2a00; box-shadow: 0 6px 0 #8a6300; }
+  .big.blue { background: linear-gradient(#93c5fd, #3b82f6); color: #0b1f44; box-shadow: 0 6px 0 #1e3a8a; }
   .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .how { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin: 10px 0; }
   .stat { background: #ffffff10; border-radius: 12px; padding: 8px; }
-  .stat b { display: block; font-size: 28px; color: var(--accent); }
+  .stat b { display: block; font-size: 28px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .review { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; font-size: 20px; }
   .review span.item { background: #ffffff14; border-radius: 10px; padding: 4px 10px; font-weight: 800; }
   .err { color: var(--bad); font-weight: 700; min-height: 1.2em; margin-top: 6px; }
+  #nameRow { display: none; margin: 8px 0; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; font-weight: 800; }
+  #nameRow.on { display: flex; }
+  #nameRow input {
+    font: inherit; font-size: 20px; font-weight: 800; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--accent);
+    background: #0b140d; color: var(--text); width: 200px; max-width: 60vw; touch-action: auto; user-select: text; -webkit-user-select: text;
+  }
+  #nameRow .chip { height: 46px; }
 
+  /* Settings */
   .set { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; text-align: left; padding: 8px 0; border-bottom: 1px solid #ffffff14; }
   .set label { font-weight: 800; font-size: 16px; }
   .set .slider { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
   .set input[type=range] { flex: 1; min-width: 0; height: 34px; accent-color: var(--accent); touch-action: auto; }
   .set output { font-weight: 900; color: var(--accent); min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
   #gyroStatus { margin-top: 8px; font-size: 14px; }
+
+  /* Shop */
+  .shopgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; text-align: left; }
+  .wcard { background: #ffffff0d; border: 2px solid #ffffff1f; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .wcard.owned { border-color: #4cd96466; }
+  .wcard.equipped { border-color: var(--accent); background: #ffcc3318; }
+  .wcard .top { display: flex; align-items: center; gap: 10px; }
+  .wcard .icon { font-size: 36px; line-height: 1; }
+  .wcard .name { font-weight: 900; font-size: 18px; }
+  .wcard .desc { font-size: 13px; color: var(--muted); min-height: 2.6em; }
+  .bar { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .bar i { display: block; height: 8px; border-radius: 4px; background: #ffffff1a; overflow: hidden; }
+  .bar i b { display: block; height: 100%; background: var(--good); }
+  .wcard .chip { width: 100%; margin-top: auto; }
+  .price { color: var(--coin); }
+  #shopMsg { min-height: 1.3em; font-weight: 800; margin-top: 6px; }
+
+  /* High scores */
+  .tablewrap { overflow-x: auto; margin-top: 8px; }
+  table.scores { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.scores th, table.scores td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #ffffff14; white-space: nowrap; }
+  table.scores th { color: var(--muted); font-size: 13px; }
+  table.scores td.num { text-align: right; font-weight: 900; color: var(--accent); }
+  table.scores tr.me td { background: #ffcc3322; }
+
+  /* Daily reward */
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+  .dayc { background: #ffffff10; border-radius: 12px; padding: 8px 2px; font-size: 12px; font-weight: 800; color: var(--muted); border: 2px solid transparent; }
+  .dayc b { display: block; font-size: 18px; color: var(--coin); margin-top: 2px; }
+  .dayc.done { opacity: .5; }
+  .dayc.today { border-color: var(--accent); background: #ffcc3322; color: var(--text); }
+  .daily-head { display: flex; align-items: center; gap: 12px; justify-content: center; text-align: left; }
+  .daily-head svg { width: 84px; height: auto; flex: none; display: block; }
+
+  /* Cutscene */
+  #cutscene { position: fixed; inset: 0; z-index: 20; display: none; pointer-events: auto; }
+  #cutscene.on { display: block; }
+  #cutscene .bar-top, #cutscene .bar-bot { position: absolute; left: 0; right: 0; height: 12vh; background: #000; }
+  #cutscene .bar-top { top: 0; } #cutscene .bar-bot { bottom: 0; }
+  #csTitle {
+    position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.6); text-align: center; opacity: 0;
+    transition: opacity .5s, transform .5s; font-weight: 900; text-shadow: 0 4px 0 #0008, 0 0 20px #000a; white-space: nowrap;
+  }
+  #csTitle.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #csTitle .lv { font-size: clamp(36px, 11vmin, 84px); color: var(--accent); letter-spacing: 2px; }
+  #csTitle .place { font-size: clamp(18px, 5vmin, 34px); color: #fff; }
+  #csHost { position: absolute; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: 3vh; display: flex; align-items: flex-end; gap: 14px; }
+  #csAvatar { width: clamp(90px, 25vmin, 150px); flex: none; filter: drop-shadow(0 6px 8px #000a); }
+  #csAvatar svg { width: 100%; height: auto; display: block; }
+  #csAvatar.talk svg { animation: bob .35s infinite alternate ease-in-out; }
+  @keyframes bob { to { transform: translateY(-4px); } }
+  #csBubble {
+    position: relative; background: #fff; color: #1b1b1b; border-radius: 18px; padding: 14px 18px 8px; font-weight: 800;
+    font-size: clamp(16px, 4.4vmin, 26px); line-height: 1.3; max-width: 680px; margin-bottom: 5vh; min-height: 2.8em; box-shadow: 0 6px 18px #0008;
+  }
+  #csBubble::before { content: ""; position: absolute; left: -12px; bottom: 18px; border: 10px solid transparent; border-right: 14px solid #fff; border-left: 0; }
+  #csName { position: absolute; top: -14px; left: 16px; background: var(--accent); color: #2a2000; border-radius: 8px; padding: 1px 10px; font-size: 14px; font-weight: 900; }
+  #csNext { display: block; margin-top: 4px; font-size: .58em; color: #888; text-align: right; }
+  #csSkip { position: absolute; right: max(16px, env(safe-area-inset-right)); top: calc(12vh + 10px); z-index: 2; }
+  .mouth-open { display: none; }
+  .talk.open .mouth-open { display: inline; }
+  .talk.open .mouth-closed { display: none; }
 
   #rotate {
     position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
@@ -165,12 +252,13 @@
     .label { margin: 6px 0 4px; font-size: 13px; }
     .chip { height: 36px; min-width: 40px; font-size: 16px; }
     .chip.small { font-size: 14px; }
-    .big { margin-top: 8px; padding: 8px 26px; font-size: 21px; }
+    .big { margin-top: 8px; padding: 8px 18px; font-size: 18px; }
     .how { margin-top: 6px; font-size: 12px; line-height: 1.35; }
     .stats { margin: 4px 0; } .stat { padding: 4px; } .stat b { font-size: 22px; }
     .set { padding: 4px 0; }
+    .pill { padding: 4px 10px; font-size: 14px; }
   }
-  @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #rotate .phone, #csAvatar.talk svg { animation: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
@@ -181,97 +269,140 @@
   <div id="topbar">
     <div id="hearts"></div>
     <div id="qbox"><div id="question">5 × 5 = ?</div><div id="timer"><div></div></div></div>
-    <div id="stats"><div>⭐ <span id="score">0</span></div><div class="lvl">LEVEL <span id="level">1</span></div><div>🔥 <span id="streak">0</span></div></div>
+    <div id="stats">
+      <div>⭐ <span id="score">0</span></div>
+      <div class="coin">🪙 <span id="coinsHud">0</span></div>
+      <div class="lvl"><span data-i18n="level">LEVEL</span> <span id="level">1</span></div>
+      <div>🔥 <span id="streak">0</span></div>
+    </div>
   </div>
   <div id="crosshair"><i></i></div>
   <div id="banner"></div>
+  <div id="coinPop"></div>
   <div id="lookHint"></div>
 </div>
 <div id="damage"></div>
-<button id="fireBtn" class="btn-fire" aria-label="Tembak">TEMBAK</button>
-<button id="pauseBtn" class="hud-btn" aria-label="Rehat">❚❚</button>
-<button id="centerBtn" class="hud-btn" aria-label="Tengahkan pandangan">⌖</button>
+<button id="fireBtn" class="btn-fire" data-i18n="fire">FIRE</button>
+<button id="pauseBtn" class="hud-btn" aria-label="Pause">❚❚</button>
+<button id="centerBtn" class="hud-btn" aria-label="Centre view">⌖</button>
+<button id="weaponBtn" class="hud-btn" aria-label="Change weapon"><b id="wIcon">🔫</b><span><span id="wName">Pistol</span><small>⟳</small></span></button>
 
 <!-- Menu -->
 <div id="menu" class="screen on">
   <div class="card wide">
-    <h1>ATHEEF <span>DAN</span> MATEMATIK</h1>
-    <div class="sub" id="welcome">🧟 Serangan Zombi! Tembak jawapan yang betul 🎯</div>
+    <div class="topline">
+      <span class="pill coin">🪙 <span id="menuCoins">0</span></span>
+      <span class="pill" id="menuLogin"></span>
+      <span class="chips" id="langChips">
+        <button class="chip small" data-lang="en">English</button>
+        <button class="chip small" data-lang="ms">Bahasa Melayu</button>
+      </span>
+    </div>
+    <h1 data-i18n="appTitle"></h1>
+    <div class="sub" data-i18n="welcome"></div>
     <div class="cols">
       <div>
-        <div class="label">Topik (boleh pilih lebih dari satu):</div>
+        <div class="label" data-i18n="topicsLabel"></div>
         <div class="chips" id="topics"></div>
-        <div class="label">Tahun (Darjah):</div>
+        <div class="label" data-i18n="yearLabel"></div>
         <div class="chips" id="years"></div>
-        <div class="label">Tahap:</div>
+        <div class="label" data-i18n="diffLabel"></div>
         <div class="chips" id="diffs">
-          <button class="chip small" data-d="mudah">😊 Mudah</button>
-          <button class="chip small" data-d="sederhana">😎 Sederhana</button>
-          <button class="chip small" data-d="sukar">😈 Sukar</button>
+          <button class="chip small" data-d="mudah" data-i18n="d_mudah"></button>
+          <button class="chip small" data-d="sederhana" data-i18n="d_sederhana"></button>
+          <button class="chip small" data-d="sukar" data-i18n="d_sukar"></button>
         </div>
       </div>
       <div id="tablesCol">
-        <div class="label">Sifir (untuk darab &amp; bahagi):</div>
+        <div class="label" data-i18n="tablesLabel"></div>
         <div class="chips" id="tables"></div>
         <div class="chips" style="margin-top:6px">
-          <button class="chip small" id="allBtn">Semua</button>
-          <button class="chip small" id="noneBtn">Kosongkan</button>
+          <button class="chip small" id="allBtn" data-i18n="all"></button>
+          <button class="chip small" id="noneBtn" data-i18n="none"></button>
         </div>
       </div>
     </div>
     <div class="err" id="menuErr"></div>
     <div class="row">
-      <button class="big alt" id="settingsBtn">⚙ Tetapan</button>
-      <button class="big" id="startBtn">MULA! ▶</button>
+      <button class="big alt" id="settingsBtn" data-i18n="settings"></button>
+      <button class="big alt" id="shopBtn" data-i18n="shop"></button>
+      <button class="big blue" id="scoresBtn" data-i18n="scores"></button>
+      <button class="big" id="startBtn" data-i18n="start"></button>
     </div>
-    <div class="sub" id="best"></div>
-    <div class="how">
-      📱 Gerakkan telefon atau 👆 leret skrin untuk membidik &nbsp;•&nbsp; 🔴 Tekan <b>TEMBAK</b><br>
-      ❌ Jawapan salah jadi <b>ZOMBI</b> 🧟 &nbsp;•&nbsp; 🏃 Zombi oren <b>BERLARI</b>! Tembak sebelum ia sampai.
-    </div>
+    <div class="how" data-i18n="how"></div>
   </div>
 </div>
 
 <!-- Settings -->
 <div id="settings" class="screen">
   <div class="card">
-    <h2>⚙ TETAPAN</h2>
+    <h2 data-i18n="settingsTitle"></h2>
     <div class="set">
-      <label for="sTouch">👆 Kepekaan leret skrin</label><output id="oTouch"></output>
+      <label data-i18n="language"></label>
+      <span class="chips" id="langChips2">
+        <button class="chip small" data-lang="en">English</button>
+        <button class="chip small" data-lang="ms">Melayu</button>
+      </span>
+    </div>
+    <div class="set">
+      <label for="sTouch" data-i18n="touchSens"></label><output id="oTouch"></output>
       <div class="slider"><span>🐢</span><input type="range" id="sTouch" min="0.3" max="3" step="0.1"><span>🐇</span></div>
     </div>
+    <div class="set"><label for="sGyro" data-i18n="gyro"></label><button class="chip small" id="sGyro"></button></div>
     <div class="set">
-      <label for="sGyro">📱 Bidik guna giroskop (gerak telefon)</label><button class="chip small" id="sGyro"></button>
-    </div>
-    <div class="set">
-      <label for="sGyroSens">📱 Kepekaan giroskop</label><output id="oGyro"></output>
+      <label for="sGyroSens" data-i18n="gyroSens"></label><output id="oGyro"></output>
       <div class="slider"><span>🐢</span><input type="range" id="sGyroSens" min="0.3" max="3" step="0.1"><span>🐇</span></div>
     </div>
-    <div class="set">
-      <label for="sInvX">↔ Terbalikkan giro kiri-kanan</label><button class="chip small" id="sInvX"></button>
-    </div>
-    <div class="set">
-      <label for="sInvY">↕ Terbalikkan giro atas-bawah</label><button class="chip small" id="sInvY"></button>
-    </div>
-    <div class="set">
-      <label for="sAssist">🎯 Bantuan membidik</label><button class="chip small" id="sAssist"></button>
-    </div>
-    <div class="set">
-      <label for="sSound">🔊 Bunyi</label><button class="chip small" id="sSound"></button>
-    </div>
+    <div class="set"><label for="sInvX" data-i18n="invX"></label><button class="chip small" id="sInvX"></button></div>
+    <div class="set"><label for="sInvY" data-i18n="invY"></label><button class="chip small" id="sInvY"></button></div>
+    <div class="set"><label for="sAssist" data-i18n="assist"></label><button class="chip small" id="sAssist"></button></div>
+    <div class="set"><label for="sSound" data-i18n="sound"></label><button class="chip small" id="sSound"></button></div>
+    <div class="set"><label for="sVoice" data-i18n="voice"></label><button class="chip small" id="sVoice"></button></div>
+    <div class="set"><label for="sReadQ" data-i18n="readQ"></label><button class="chip small" id="sReadQ"></button></div>
     <div class="sub" id="gyroStatus"></div>
-    <button class="big" id="settingsDone">OK ✔</button>
+    <button class="big" id="settingsDone" data-i18n="ok"></button>
+  </div>
+</div>
+
+<!-- Shop -->
+<div id="shop" class="screen">
+  <div class="card wide">
+    <div class="topline"><h2 data-i18n="shopTitle" style="margin:0"></h2><span class="pill coin">🪙 <span id="shopCoins">0</span></span></div>
+    <div class="shopgrid" id="shopGrid"></div>
+    <div id="shopMsg"></div>
+    <button class="big alt" id="shopBack" data-i18n="back"></button>
+  </div>
+</div>
+
+<!-- High scores -->
+<div id="scores" class="screen">
+  <div class="card">
+    <h2 data-i18n="scoresTitle"></h2>
+    <div class="tablewrap"><table class="scores" id="scoreTable"></table></div>
+    <button class="big alt" id="scoresBack" data-i18n="back"></button>
+  </div>
+</div>
+
+<!-- Daily reward -->
+<div id="daily" class="screen">
+  <div class="card">
+    <h2 data-i18n="dailyTitle"></h2>
+    <div class="daily-head"><span id="dailyAvatar"></span><div><div class="sub" id="dailyStreak" style="margin:0"></div><div id="dailyMsg" style="font-weight:900;font-size:20px"></div></div></div>
+    <div class="days" id="dailyDays"></div>
+    <button class="big" id="dailyClaim" data-i18n="claim"></button>
+    <div class="sub" data-i18n="comeBack"></div>
   </div>
 </div>
 
 <!-- Pause -->
 <div id="pause" class="screen">
   <div class="card">
-    <h2>REHAT ⏸</h2>
+    <h2 data-i18n="paused"></h2>
     <div class="row">
-      <button class="big" id="resumeBtn">Sambung ▶</button>
-      <button class="big alt" id="pauseSettingsBtn">⚙ Tetapan</button>
-      <button class="big alt" id="quitBtn">Menu</button>
+      <button class="big" id="resumeBtn" data-i18n="resume"></button>
+      <button class="big alt" id="pauseSettingsBtn" data-i18n="settings"></button>
+      <button class="big alt" id="pauseShopBtn" data-i18n="shop"></button>
+      <button class="big alt" id="quitBtn" data-i18n="menu"></button>
     </div>
   </div>
 </div>
@@ -279,1020 +410,43 @@
 <!-- Game over -->
 <div id="over" class="screen">
   <div class="card">
-    <h2>PERMAINAN TAMAT 🧟</h2>
+    <h2 data-i18n="gameOver"></h2>
     <div class="sub" id="overMsg"></div>
     <div class="stats">
-      <div class="stat">Markah<b id="oScore">0</b></div>
-      <div class="stat">Betul<b id="oCorrect">0</b></div>
-      <div class="stat">Salah<b id="oWrong">0</b></div>
-      <div class="stat">Zombi mati<b id="oKills">0</b></div>
-      <div class="stat">Tertinggi<b id="oBest">0</b></div>
+      <div class="stat"><span data-i18n="sScore"></span><b id="oScore">0</b></div>
+      <div class="stat"><span data-i18n="sCorrect"></span><b id="oCorrect">0</b></div>
+      <div class="stat"><span data-i18n="sWrong"></span><b id="oWrong">0</b></div>
+      <div class="stat"><span data-i18n="sKills"></span><b id="oKills">0</b></div>
+      <div class="stat"><span data-i18n="sCoins"></span><b id="oCoins">0</b></div>
+      <div class="stat"><span data-i18n="sBest"></span><b id="oBest">0</b></div>
     </div>
+    <div id="nameRow"><span data-i18n="enterName"></span><input id="nameInput" maxlength="14" autocomplete="off"><button class="chip small on" id="nameSave" data-i18n="save"></button></div>
     <div id="reviewWrap">
-      <div class="label" style="text-align:center">📚 Ulang kaji soalan ini:</div>
+      <div class="label" style="text-align:center" data-i18n="review"></div>
       <div class="review" id="review"></div>
     </div>
     <div class="row">
-      <button class="big" id="againBtn">Main Lagi 🔁</button>
-      <button class="big alt" id="menuBtn">Menu</button>
+      <button class="big" id="againBtn" data-i18n="again"></button>
+      <button class="big alt" id="overShopBtn" data-i18n="shop"></button>
+      <button class="big alt" id="menuBtn" data-i18n="menu"></button>
     </div>
   </div>
 </div>
 
-<div id="rotate"><div class="phone">📱</div><div>Pusingkan telefon ke sisi<br>untuk bermain</div></div>
+<!-- Cutscene -->
+<div id="cutscene">
+  <div class="bar-top"></div><div class="bar-bot"></div>
+  <div id="csTitle"></div>
+  <button class="chip small" id="csSkip" data-i18n="skip"></button>
+  <div id="csHost">
+    <div id="csAvatar"></div>
+    <div id="csBubble"><span id="csName">Atheef</span><span id="csText"></span><span id="csNext" data-i18n="tapNext"></span></div>
+  </div>
+</div>
+<div id="fade"></div>
 
-<script type="module">
-import * as THREE from 'three';
+<div id="rotate"><div class="phone">📱</div><div data-i18n="rotate"></div></div>
 
-/* =========================================================
-   Settings — change PLAYER_NAME to personalise the menu.
-   ========================================================= */
-const PLAYER_NAME = 'Atheef';
-const DIFF = {
-  mudah:     { choices: 3, zSpeed: 1.0,  zHp: 2, qTime: 0,  hearts: 5, runChance: 0.15 },
-  sederhana: { choices: 4, zSpeed: 1.35, zHp: 3, qTime: 15, hearts: 5, runChance: 0.3 },
-  sukar:     { choices: 5, zSpeed: 1.8,  zHp: 3, qTime: 10, hearts: 3, runChance: 0.45 },
-};
-const RUNNER_SPEED = 2.1;     // runners move this many times faster
-const CORRECT_PER_LEVEL = 5;
-const TOPICS = [
-  { id: 'darab',   label: '✖ Darab' },
-  { id: 'bahagi',  label: '➗ Bahagi' },
-  { id: 'tambah',  label: '➕ Tambah' },
-  { id: 'tolak',   label: '➖ Tolak' },
-  { id: 'pecahan', label: '½ Pecahan' },
-];
-// Default times tables per school year (Tahun), following KSSR progression
-const YEAR_TABLES = {
-  2: [2, 3, 4, 5, 10],
-  3: [2, 3, 4, 5, 6, 7, 8, 9, 10],
-  4: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  5: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  6: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-};
-
-const $ = (id) => document.getElementById(id);
-const rand = (a, b) => a + Math.random() * (b - a);
-const randInt = (a, b) => Math.floor(rand(a, b + 1));
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-};
-const SET = Object.assign({ touch: 1, gyro: true, gyroSens: 1, invX: false, invY: false, assist: true, sound: true }, store.get('sz_set', {}));
-
-/* =========================================================
-   Numbers & fractions
-   ========================================================= */
-const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
-const F = (n, d = 1) => { const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; };
-const I = (n) => ({ n, d: 1 });
-const vKey = (v) => `${v.n}/${v.d}`;
-const vText = (v) => (v.d === 1 ? String(v.n) : `${v.n}/${v.d}`);
-const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
-const vHTML = (v) => (v.d === 1 ? String(v.n) : fr(v.n, v.d));
-
-/* =========================================================
-   Question generators — ranges follow KSSR Tahun 2–6
-   Each returns { q, full, ans, cands, spread, hint, timeMul }
-   ========================================================= */
-function addPair(Y) {
-  const r = Math.random();
-  if (Y <= 2) {
-    if (r < 0.7) { const a = randInt(10, 89); return [a, randInt(2, 99 - a)]; }
-    return [randInt(1, 6) * 100, randInt(1, 30) * 10];
-  }
-  if (Y === 3) {
-    if (r < 0.6) return [randInt(15, 89), randInt(11, 89)];
-    return [randInt(1, 9) * 100 + randInt(1, 9) * 10, randInt(1, 9) * 10];
-  }
-  if (r < 0.5) return [randInt(101, 899), randInt(11, 99)];
-  const u = Y >= 5 ? 500 : 100;
-  return [randInt(2, Y >= 5 ? 40 : 60) * u, randInt(1, 20) * u];
-}
-
-const GEN = {
-  darab(Y) {
-    let a, b; const r = Math.random();
-    if (Y >= 5 && r < 0.12) { a = randInt(11, 99); b = pick([10, 100]); }
-    else if (Y >= 4 && r < 0.3) { a = randInt(11, Y >= 5 ? 99 : 30); b = randInt(2, 9); }
-    else { a = pick(S.tables) || randInt(2, 9); b = randInt(1, Y <= 2 ? 10 : 12); if (Math.random() < 0.5) [a, b] = [b, a]; }
-    const ans = a * b;
-    return {
-      q: `${a} × ${b} = ?`, full: `${a} × ${b} = ${ans}`, ans: I(ans),
-      cands: [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 1, ans - 1, ans + 10, ans - 10, a + b, ans + a, ans - b],
-      spread: Math.max(5, Math.round(ans * 0.15)),
-      hint: b > 1 ? `${a} × ${b - 1} = ${a * (b - 1)}, tambah ${a} lagi` : `Apa-apa nombor × 1 = nombor itu`,
-      timeMul: ans > 150 ? 1.5 : 1,
-    };
-  },
-  bahagi(Y) {
-    let t, q; const r = Math.random();
-    if (Y >= 4 && r < 0.3) { t = randInt(2, 9); q = randInt(11, Y >= 5 ? 99 : 30); }
-    else { t = pick(S.tables.filter((x) => x > 1)) || randInt(2, 9); q = randInt(1, Y <= 2 ? 10 : 12); }
-    const a = t * q;
-    return {
-      q: `${a} ÷ ${t} = ?`, full: `${a} ÷ ${t} = ${q}`, ans: I(q),
-      cands: [q + 1, q - 1, q + 2, q - 2, t, q + 10, q * 2, a - t], spread: 3,
-      hint: `Fikir: ? × ${t} = ${a}`, timeMul: a > 100 ? 1.6 : 1.15,
-    };
-  },
-  tambah(Y) {
-    const [a, b] = addPair(Y); const ans = a + b; const step = ans >= 1000 ? 100 : 10;
-    return {
-      q: `${a} + ${b} = ?`, full: `${a} + ${b} = ${ans}`, ans: I(ans),
-      cands: [ans + 1, ans - 1, ans + 10, ans - 10, ans + step, ans - step, ans + 100, ans - 100], spread: step * 2,
-      hint: b > 10 && b % 10 ? `${a} + ${b - (b % 10)} = ${a + b - (b % 10)}, kemudian + ${b % 10}` : 'Tambah ikut nilai tempat: ratus, puluh, sa',
-      timeMul: ans > 100 ? 1.4 : 1.1,
-    };
-  },
-  tolak(Y) {
-    const [x, b] = addPair(Y); const a = x + b; const ans = x; const step = a >= 1000 ? 100 : 10;
-    return {
-      q: `${a} − ${b} = ?`, full: `${a} − ${b} = ${ans}`, ans: I(ans),
-      cands: [ans + 1, ans - 1, ans + 10, ans - 10, ans + step, ans - step, a + b, ans + 100, ans - 100], spread: step * 2,
-      hint: `Kira ke atas: ${b} + ? = ${a}`, timeMul: a > 100 ? 1.5 : 1.15,
-    };
-  },
-  pecahan(Y) {
-    const types = ['of'];
-    if (Y >= 3) types.push('equiv', 'simplify');
-    if (Y >= 4) types.push('addSame', 'subSame', 'of');
-    if (Y >= 5) types.push('addDiff', 'mulWhole');
-    if (Y >= 6) types.push('subDiff', 'divWhole');
-    const t = pick(types);
-    if (t === 'of') {
-      const d = Y <= 2 ? pick([2, 4]) : pick([2, 3, 4, 5, 10]);
-      const n = Y >= 3 && Math.random() < 0.5 ? randInt(1, d - 1) : (Y <= 2 && d === 4 && Math.random() < 0.3 ? 3 : 1);
-      const k = randInt(2, Y <= 2 ? 5 : 10); const X = d * k; const ans = n * k;
-      return { q: `${fr(n, d)} daripada ${X} = ?`, full: `${fr(n, d)} daripada ${X} = ${ans}`, ans: I(ans),
-        cands: [k, ans + 1, ans - 1, X - ans, ans + k, ans - k, X / 2], spread: 3,
-        hint: `${X} ÷ ${d} = ${k}${n > 1 ? `, kemudian × ${n}` : ''}`, timeMul: 1.5 };
-    }
-    if (t === 'equiv') {
-      const d = randInt(2, 6), n = randInt(1, d - 1), m = randInt(2, 5), D = d * m, ans = n * m;
-      return { q: `${fr(n, d)} = ${fr('?', D)}`, full: `${fr(n, d)} = ${fr(ans, D)}`, ans: I(ans),
-        cands: [ans + 1, ans - 1, n + m, D - ans, ans + m, m, n], spread: 3,
-        hint: `${d} × ${m} = ${D}, jadi ${n} × ${m} = ?`, timeMul: 1.5 };
-    }
-    if (t === 'simplify') {
-      let n, d; do { d = randInt(2, 6); n = randInt(1, d - 1); } while (gcd(n, d) !== 1);
-      const m = randInt(2, 5), N = n * m, D = d * m;
-      return { q: `Ringkaskan ${fr(N, D)} = ?`, full: `${fr(N, D)} = ${fr(n, d)}`, ans: F(n, d),
-        cands: [F(n + 1, d), F(n, d + 1), F(N - 1, D), F(N, D + 1), F(m, d), F(n, D)], spread: 2,
-        hint: `Bahagi atas dan bawah dengan ${m}`, timeMul: 1.6 };
-    }
-    if (t === 'addSame') {
-      const d = randInt(3, 10), n1 = randInt(1, d - 2), n2 = randInt(1, d - n1 - 1), ans = F(n1 + n2, d);
-      return { q: `${fr(n1, d)} + ${fr(n2, d)} = ?`, full: `${fr(n1, d)} + ${fr(n2, d)} = ${vHTML(ans)}`, ans,
-        cands: [F(n1 + n2, d + d), F(n1 + n2 + 1, d), F(n1 + n2 - 1, d), F(n1 * n2, d), F(n1 + n2, d + 1)], spread: 2,
-        hint: `Penyebut sama: tambah pengangka sahaja (${n1} + ${n2})`, timeMul: 1.6 };
-    }
-    if (t === 'subSame') {
-      const d = randInt(3, 10), n1 = randInt(2, d - 1), n2 = randInt(1, n1 - 1), ans = F(n1 - n2, d);
-      return { q: `${fr(n1, d)} − ${fr(n2, d)} = ?`, full: `${fr(n1, d)} − ${fr(n2, d)} = ${vHTML(ans)}`, ans,
-        cands: [F(n1 - n2 + 1, d), F(n1 - n2 - 1, d), F(n1 - n2, d + 1), F(n1 + n2, d), F(n1 - n2, 2 * d)], spread: 2,
-        hint: `Penyebut sama: tolak pengangka sahaja (${n1} − ${n2})`, timeMul: 1.6 };
-    }
-    if (t === 'addDiff' || t === 'subDiff') {
-      let d1, m, d2, n1, n2, top, guard = 0;
-      do {
-        d1 = randInt(2, 5); m = randInt(2, 3); d2 = d1 * m; n1 = randInt(1, d1 - 1); n2 = randInt(1, d2 - 1);
-        top = t === 'addDiff' ? n1 * m + n2 : n1 * m - n2;
-      } while ((top <= 0 || top > d2) && guard++ < 50);
-      if (top <= 0 || top > d2) { n1 = 1; n2 = 1; top = t === 'addDiff' ? m + 1 : m - 1; }
-      const op = t === 'addDiff' ? '+' : '−', ans = F(top, d2);
-      return { q: `${fr(n1, d1)} ${op} ${fr(n2, d2)} = ?`, full: `${fr(n1, d1)} ${op} ${fr(n2, d2)} = ${vHTML(ans)}`, ans,
-        cands: [F(t === 'addDiff' ? n1 + n2 : Math.abs(n1 - n2) || 1, d1 + d2), F(t === 'addDiff' ? n1 + n2 : Math.abs(n1 - n2) || 1, d2), F(top + 1, d2), F(top, d2 + 1), F(Math.max(1, top - 1), d2)],
-        spread: 2, hint: `Samakan penyebut dulu: ${fr(n1, d1)} = ${fr(n1 * m, d2)}`, timeMul: 2 };
-    }
-    if (t === 'mulWhole') {
-      const d = randInt(2, 6), n = randInt(1, d - 1), W = d * randInt(2, 6), ans = (n * W) / d;
-      return { q: `${fr(n, d)} × ${W} = ?`, full: `${fr(n, d)} × ${W} = ${ans}`, ans: I(ans),
-        cands: [n * W, W / d, ans + 1, ans - 1, ans + n, W - ans], spread: 3,
-        hint: `${W} ÷ ${d} = ${W / d}, kemudian × ${n}`, timeMul: 1.7 };
-    }
-    // divWhole
-    const d = randInt(2, 6), n = randInt(1, d - 1), W = randInt(2, 4), ans = F(n, d * W);
-    return { q: `${fr(n, d)} ÷ ${W} = ?`, full: `${fr(n, d)} ÷ ${W} = ${vHTML(ans)}`, ans,
-      cands: [F(n * W, d), F(n, d + W), F(n + W, d * W), F(n, d * W + 1), F(1, d * W + 1)], spread: 2,
-      hint: `÷ ${W} sama dengan × ${fr(1, W)}`, timeMul: 1.8 };
-  },
-};
-
-function buildChoices(g, n) {
-  const out = new Map([[vKey(g.ans), g.ans]]);
-  const cands = g.cands.map((c) => (typeof c === 'number' ? I(c) : c))
-    .filter((c) => c && Number.isInteger(c.n) && Number.isInteger(c.d) && c.n > 0 && c.d > 0);
-  for (const c of shuffle(cands)) { if (out.size >= n) break; if (!out.has(vKey(c))) out.set(vKey(c), c); }
-  let guard = 0;
-  while (out.size < n && guard++ < 300) {
-    const c = g.ans.d === 1
-      ? I(g.ans.n + randInt(-g.spread, g.spread + Math.floor(guard / 15)))
-      : F(Math.max(1, g.ans.n + randInt(-2, 2)), Math.max(2, g.ans.d + randInt(-2, 3)));
-    if (c.n > 0 && !out.has(vKey(c))) out.set(vKey(c), c);
-  }
-  return shuffle([...out.values()]);
-}
-
-/* =========================================================
-   Sound (synthesised with WebAudio — no files needed)
-   ========================================================= */
-let actx = null;
-function audio() {
-  if (!SET.sound) return null;
-  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
-  if (actx.state === 'suspended') actx.resume();
-  return actx;
-}
-function tone(freq, dur, type = 'sine', vol = 0.2, when = 0, slideTo = null) {
-  const a = audio(); if (!a) return;
-  const t = a.currentTime + when;
-  const o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-}
-let noiseBuf = null;
-function noise(dur, vol = 0.3, cutoff = 1800) {
-  const a = audio(); if (!a) return;
-  if (!noiseBuf) {
-    noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const s = a.createBufferSource(); s.buffer = noiseBuf;
-  const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
-  const g = a.createGain(); const t = a.currentTime;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f).connect(g).connect(a.destination); s.start(t); s.stop(t + dur);
-}
-const sfx = {
-  shoot()   { noise(0.12, 0.35, 2500); tone(180, 0.1, 'square', 0.08, 0, 60); },
-  correct() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.18, i * 0.08)); },
-  wrong()   { tone(220, 0.35, 'sawtooth', 0.15, 0, 90); },
-  groan()   { tone(rand(70, 95), 0.9, 'sawtooth', 0.09, 0, 45); },
-  screech() { tone(rand(260, 320), 0.5, 'sawtooth', 0.08, 0, 120); },
-  hitZ()    { tone(140, 0.08, 'square', 0.12, 0, 80); },
-  killZ()   { noise(0.3, 0.25, 600); tone(110, 0.3, 'sawtooth', 0.1, 0, 40); },
-  hurt()    { noise(0.25, 0.4, 400); tone(90, 0.3, 'square', 0.15, 0, 50); },
-  level()   { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.15, 'square', 0.1, i * 0.07)); },
-  over()    { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.35, 'triangle', 0.18, i * 0.25)); },
-};
-
-/* =========================================================
-   Three.js scene
-   ========================================================= */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-$('game').appendChild(renderer.domElement);
-
-const SKY = 0x2e3f57;
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 18, 55);
-
-const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 120);
-camera.rotation.order = 'YXZ';
-camera.position.set(0, 1.6, 0);
-scene.add(camera);
-
-scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x2a3a1e, 1.1));
-const sun = new THREE.DirectionalLight(0xffe2b8, 1.0);
-sun.position.set(-6, 12, -4);
-scene.add(sun);
-
-function canvasTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
-
-// Ground
-const groundTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#2f5a2a'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2500; i++) {
-    const v = randInt(-25, 25);
-    g.fillStyle = `rgb(${47 + v},${90 + v},${42 + v})`;
-    g.fillRect(Math.random() * w, Math.random() * h, 2, 3);
-  }
-});
-groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(40, 40);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: groundTex }));
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
-
-// Moon
-const moon = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: canvasTex(128, 128, (g) => {
-    const gr = g.createRadialGradient(64, 64, 10, 64, 64, 64);
-    gr.addColorStop(0, '#fffbe6'); gr.addColorStop(0.45, '#fff3b0'); gr.addColorStop(0.5, 'rgba(255,240,170,.35)'); gr.addColorStop(1, 'rgba(255,240,170,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-  }), fog: false, depthWrite: false,
-}));
-moon.scale.set(14, 14, 1); moon.position.set(-25, 30, -70); scene.add(moon);
-
-// Scenery: trees, gravestones, fence
-const sceneryMat = {
-  trunk: new THREE.MeshLambertMaterial({ color: 0x4a3426 }),
-  leaf: new THREE.MeshLambertMaterial({ color: 0x1f4a2c }),
-  stone: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }),
-  wood: new THREE.MeshLambertMaterial({ color: 0x6b4a2e }),
-};
-function addTree(x, z, s) {
-  const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2 * s, 6), sceneryMat.trunk);
-  trunk.position.y = s; g.add(trunk);
-  for (let i = 0; i < 3; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry((1.6 - i * 0.35) * s, 1.8 * s, 7), sceneryMat.leaf);
-    cone.position.y = (2.2 + i * 0.9) * s; g.add(cone);
-  }
-  g.position.set(x, 0, z); scene.add(g);
-}
-function addGrave(x, z) {
-  const g = new THREE.Group();
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1, 0.18), sceneryMat.stone); slab.position.y = 0.5; g.add(slab);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.18, 12, 1, false, 0, Math.PI), sceneryMat.stone);
-  top.rotation.x = Math.PI / 2; top.rotation.z = Math.PI / 2; top.position.y = 1; g.add(top);
-  g.position.set(x, 0, z); g.rotation.y = rand(-0.3, 0.3); g.rotation.z = rand(-0.1, 0.1); scene.add(g);
-}
-for (let i = 0; i < 70; i++) {
-  const a = rand(0, Math.PI * 2), d = rand(24, 60);
-  addTree(Math.sin(a) * d, -Math.cos(a) * d, rand(0.8, 1.6));
-}
-for (let i = 0; i < 26; i++) {
-  const a = rand(-Math.PI, Math.PI), d = rand(5, 22);
-  if (Math.abs(a) < 1.1 && d > 9 && d < 19) continue; // keep the target area clear
-  addGrave(Math.sin(a) * d, -Math.cos(a) * d);
-}
-for (let i = -14; i <= 14; i++) {
-  const a = i * 0.09, d = 21;
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.3, 0.15), sceneryMat.wood);
-  post.position.set(Math.sin(a) * d, 0.65, -Math.cos(a) * d); scene.add(post);
-}
-const rail = new THREE.Mesh(new THREE.TorusGeometry(21, 0.06, 4, 40, 2.6), sceneryMat.wood);
-rail.rotation.x = Math.PI / 2; rail.rotation.z = Math.PI / 2 - 1.3; rail.position.y = 0.95; scene.add(rail);
-const rail2 = rail.clone(); rail2.position.y = 0.45; scene.add(rail2);
-
-/* ---------- The toy blaster held by the player ---------- */
-const gun = new THREE.Group();
-{
-  const body = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
-  const orange = new THREE.MeshLambertMaterial({ color: 0xff8c1a });
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.5), body); gun.add(b);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.36, 10), dark);
-  barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, -0.38); gun.add(barrel);
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), orange);
-  tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.02, -0.57); gun.add(tip);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.12), dark);
-  grip.position.set(0, -0.15, 0.12); grip.rotation.x = -0.25; gun.add(grip);
-  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.08), orange);
-  sight.position.set(0, 0.105, -0.15); gun.add(sight);
-  const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 10), orange);
-  tank.rotation.x = Math.PI / 2; tank.position.set(0, 0.12, 0.08); gun.add(tank);
-}
-const GUN_REST = new THREE.Vector3(0.3, -0.3, -0.62);
-gun.scale.setScalar(0.7);
-gun.position.copy(GUN_REST);
-camera.add(gun);
-const flash = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff27a }));
-flash.position.set(0, 0.02, -0.64); flash.visible = false; gun.add(flash);
-const flashLight = new THREE.PointLight(0xffd27a, 0, 8); flashLight.position.set(0, 0, -0.8); gun.add(flashLight);
-
-/* =========================================================
-   Textures for answer targets / labels
-   ========================================================= */
-const FONT = 'system-ui, Roboto, Arial, sans-serif';
-function targetTexture(v) {
-  return canvasTex(256, 256, (g, w) => {
-    const c = w / 2;
-    const rings = ['#e63946', '#ffffff', '#e63946', '#ffffff'];
-    rings.forEach((col, i) => { g.beginPath(); g.arc(c, c, 126 - i * 16, 0, Math.PI * 2); g.fillStyle = col; g.fill(); });
-    g.beginPath(); g.arc(c, c, 126, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = '#222'; g.stroke();
-    g.fillStyle = '#1b1b1b'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (v.d === 1) {
-      const s = String(v.n);
-      const size = s.length >= 5 ? 58 : s.length === 4 ? 70 : s.length === 3 ? 90 : 118;
-      g.font = `900 ${size}px ${FONT}`;
-      g.fillText(s, c, c + 6);
-    } else {
-      const len = Math.max(String(v.n).length, String(v.d).length);
-      const size = len >= 2 ? 66 : 80;
-      g.font = `900 ${size}px ${FONT}`;
-      g.fillText(String(v.n), c, c - 40);
-      g.fillText(String(v.d), c, c + 48);
-      g.fillRect(c - 42 - (len - 1) * 14, c - 1, 84 + (len - 1) * 28, 10);
-    }
-  });
-}
-function labelTexture(text, bg = '#b91c1c') {
-  return canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 26); g.fill();
-    g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.font = `900 ${text.length > 7 ? 50 : 64}px ${FONT}`;
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
-  });
-}
-
-/* =========================================================
-   Particles
-   ========================================================= */
-const particles = [];
-const partGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
-function burst(pos, color, count = 18, speed = 4, life = 0.8) {
-  for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color: Array.isArray(color) ? pick(color) : color, transparent: true }));
-    m.position.copy(pos);
-    const v = new THREE.Vector3(rand(-1, 1), rand(0.2, 1.4), rand(-1, 1)).normalize().multiplyScalar(rand(speed * 0.4, speed));
-    scene.add(m);
-    particles.push({ m, v, life, max: life });
-  }
-}
-function updateParticles(dt) {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.life -= dt; p.v.y -= 9 * dt;
-    p.m.position.addScaledVector(p.v, dt);
-    p.m.rotation.x += dt * 6; p.m.rotation.y += dt * 5;
-    p.m.material.opacity = Math.max(0, p.life / p.max);
-    if (p.life <= 0 || p.m.position.y < 0) { scene.remove(p.m); p.m.material.dispose(); particles.splice(i, 1); }
-  }
-}
-const tracers = [];
-function tracer(from, to) {
-  const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfff27a, transparent: true }));
-  scene.add(line); tracers.push({ line, life: 0.08 });
-}
-
-/* =========================================================
-   Game state
-   ========================================================= */
-const S = {
-  running: false, paused: false, diff: store.get('sz_diff', 'mudah'),
-  year: store.get('sz_year', 3),
-  topics: store.get('sz_topics', ['darab']),
-  tables: store.get('sz_tables', [2, 3, 4, 5, 6, 7, 8, 9]),
-  score: 0, hearts: 5, maxHearts: 5, streak: 0, bestStreak: 0, correct: 0, wrong: 0, kills: 0, level: 1,
-  q: null, qTimer: 0, missed: new Map(), lastFull: '',
-};
-const boards = [];
-const zombies = [];
-const hittables = [];
-
-function newQuestion() {
-  let g, tries = 0;
-  if (S.missed.size && Math.random() < 0.3) {
-    g = pick([...S.missed.values()]); // extra practice on questions missed earlier
-  } else {
-    do { g = GEN[pick(S.topics)](S.year); } while (g.full === S.lastFull && tries++ < 10);
-  }
-  S.lastFull = g.full;
-  const d = DIFF[S.diff];
-  const n = Math.min(6, d.choices + Math.floor((S.level - 1) / 2));
-  S.q = { ...g, wrongTries: 0, locked: false, tmax: d.qTime * (g.timeMul || 1) };
-  S.qTimer = S.q.tmax;
-  $('question').innerHTML = g.q;
-  $('question').style.borderColor = 'var(--accent)';
-  spawnBoards(buildChoices(g, n));
-}
-
-function spawnBoards(values) {
-  const n = values.length;
-  const spread = Math.min(0.95, 0.3 + n * 0.12);
-  values.forEach((v, i) => {
-    const t = n === 1 ? 0 : i / (n - 1);
-    const ang = -spread + t * spread * 2 + rand(-0.06, 0.06);
-    const dist = rand(12, 16);
-    const mesh = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), new THREE.MeshBasicMaterial({ map: targetTexture(v), fog: false, transparent: true }));
-    const baseY = rand(1.6, 3.4);
-    mesh.position.set(Math.sin(ang) * dist, baseY, -Math.cos(ang) * dist);
-    mesh.scale.setScalar(0.01);
-    const ent = { kind: 'board', value: v, correct: vKey(v) === vKey(S.q.ans), mesh, baseY, t: 0, phase: rand(0, 6), alive: true };
-    mesh.userData.ent = ent;
-    scene.add(mesh); boards.push(ent); hittables.push(mesh);
-  });
-}
-
-function removeBoard(ent, pop = true) {
-  ent.alive = false;
-  if (pop) burst(ent.mesh.position, [0xffffff, 0xe63946], 10, 3, 0.5);
-  scene.remove(ent.mesh); ent.mesh.material.map.dispose(); ent.mesh.material.dispose(); ent.mesh.geometry.dispose();
-  boards.splice(boards.indexOf(ent), 1);
-  hittables.splice(hittables.indexOf(ent.mesh), 1);
-}
-function clearBoards() { [...boards].forEach((b) => removeBoard(b)); }
-
-/* ---------- Zombies ---------- */
-const SHIRTS = [0x7c3aed, 0xb91c1c, 0x1d4ed8, 0x0f766e, 0xbe185d, 0x4b5563];
-function spawnZombie(x, z, text) {
-  const d = DIFF[S.diff];
-  const runner = Math.random() < Math.min(0.7, d.runChance + 0.04 * (S.level - 1));
-  const g = new THREE.Group();
-  const body = new THREE.Group(); g.add(body);
-  const mats = {
-    skin: new THREE.MeshLambertMaterial({ color: runner ? 0x9ccf5a : 0x86c06c }),
-    shirt: new THREE.MeshLambertMaterial({ color: runner ? 0xf97316 : pick(SHIRTS) }),
-    pants: new THREE.MeshLambertMaterial({ color: 0x334155 }),
-  };
-  const eyeMat = new THREE.MeshBasicMaterial({ color: runner ? 0xffee00 : 0xff2222 });
-  const box = (w, h, dd, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m);
-  const legs = [];
-  for (const sx of [-0.15, 0.15]) {
-    const hip = new THREE.Group(); hip.position.set(sx, 0.82, 0);
-    const leg = box(0.22, 0.82, 0.24, mats.pants); leg.position.y = -0.41; hip.add(leg);
-    g.add(hip); legs.push(hip);
-  }
-  const torso = box(0.62, 0.78, 0.36, mats.shirt); torso.position.y = 0.38; body.add(torso);
-  const head = box(0.46, 0.46, 0.44, mats.skin); head.position.y = 1.02; body.add(head);
-  for (const sx of [-0.1, 0.1]) { const e = box(0.09, 0.07, 0.02, eyeMat); e.position.set(sx, 1.06, 0.225); body.add(e); }
-  const mouth = box(0.22, 0.05, 0.02, new THREE.MeshBasicMaterial({ color: 0x3b0a0a })); mouth.position.set(0, 0.9, 0.225); body.add(mouth);
-  const arms = [];
-  for (const sx of [-0.42, 0.42]) {
-    const sh = new THREE.Group(); sh.position.set(sx, 0.68, 0);
-    const arm = box(0.18, 0.18, 0.72, mats.skin); arm.position.z = 0.34; sh.add(arm);
-    body.add(sh); arms.push(sh);
-  }
-  body.position.y = 0.82;          // pivot at the hips so runners can lean forward
-  if (runner) body.rotation.x = 0.38;
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: labelTexture(runner ? `🏃 ${text}` : `✗ ${text}`, runner ? '#c2410c' : '#b91c1c'), fog: false, depthTest: false }));
-  label.scale.set(1.0, 0.5, 1); label.position.y = 2.4; label.renderOrder = 10; g.add(label);
-
-  g.position.set(x, 0, z);
-  g.scale.setScalar(0.01);
-  const speedMul = 1 + 0.08 * (S.level - 1);
-  const hp = runner ? Math.max(1, d.zHp - 1) : d.zHp;
-  const ent = { kind: 'zombie', g, mats, legs, arms, label, value: text, hp, runner,
-    speed: d.zSpeed * speedMul * rand(0.9, 1.15) * (runner ? RUNNER_SPEED : 1), t: rand(0, 6), spawn: 0, state: 'walk', flash: 0, groanAt: rand(1, 4) };
-  g.traverse((o) => { o.userData.ent = ent; });
-  scene.add(g); zombies.push(ent); hittables.push(g);
-  burst(new THREE.Vector3(x, 1, z), runner ? [0xf97316, 0xfacc15, 0x9a3412] : [0x4ade80, 0x166534, 0x86efac], 24, 4, 0.9);
-  runner ? sfx.screech() : sfx.groan();
-  if (runner) setTimeout(() => S.running && showBanner('🏃 ZOMBI BERLARI!<small>Cepat, tembak dia!</small>', 'var(--run)', 1100), 700);
-  return ent;
-}
-function removeZombie(ent) {
-  scene.remove(ent.g);
-  ent.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  ent.label.material.map.dispose();
-  zombies.splice(zombies.indexOf(ent), 1);
-  const hi = hittables.indexOf(ent.g); if (hi >= 0) hittables.splice(hi, 1);
-}
-
-/* =========================================================
-   Shooting
-   ========================================================= */
-const raycaster = new THREE.Raycaster();
-const CENTER = new THREE.Vector2(0, 0);
-let lastShot = 0, recoil = 0, shake = 0;
-const tmpV = new THREE.Vector3(), camDir = new THREE.Vector3();
-
-function entCenter(ent, out) {
-  if (ent.kind === 'board') return out.copy(ent.mesh.position);
-  return out.copy(ent.g.position).setY(1.3);
-}
-function findTarget() {
-  raycaster.setFromCamera(CENTER, camera);
-  const hits = raycaster.intersectObjects(hittables, true);
-  for (const h of hits) { const e = h.object.userData.ent; if (e && (e.kind === 'board' ? e.alive : e.state === 'walk')) return { ent: e, point: h.point }; }
-  if (!SET.assist) return null;
-  camera.getWorldDirection(camDir);
-  let best = null, bestAng = 0.07;
-  for (const e of [...zombies.filter((z) => z.state === 'walk'), ...boards.filter((b) => b.alive)]) {
-    entCenter(e, tmpV);
-    const ang = tmpV.clone().sub(camera.position).normalize().angleTo(camDir);
-    if (ang < bestAng) { bestAng = ang; best = { ent: e, point: tmpV.clone() }; }
-  }
-  return best;
-}
-
-function fire() {
-  if (!S.running || S.paused) return;
-  const now = performance.now();
-  if (now - lastShot < 170) return;
-  lastShot = now;
-  sfx.shoot();
-  recoil = 1; flash.visible = true; flashLight.intensity = 3;
-  setTimeout(() => { flash.visible = false; flashLight.intensity = 0; }, 50);
-  const muzzle = new THREE.Vector3(); flash.getWorldPosition(muzzle);
-  const target = findTarget();
-  if (!target) {
-    camera.getWorldDirection(camDir);
-    tracer(muzzle, camera.position.clone().addScaledVector(camDir, 40));
-    return;
-  }
-  tracer(muzzle, target.point);
-  if (target.ent.kind === 'board') hitBoard(target.ent);
-  else hitZombie(target.ent, target.point);
-}
-
-function hitBoard(ent) {
-  if (!S.q || S.q.locked || !ent.alive) return;
-  const q = S.q;
-  if (ent.correct) {
-    q.locked = true;
-    S.correct++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);
-    const pts = 10 + Math.min(S.streak - 1, 10) * 2 + (q.wrongTries === 0 ? 5 : 0);
-    S.score += pts;
-    burst(ent.mesh.position, [0x4ade80, 0xfacc15, 0x60a5fa, 0xf472b6], 40, 6, 1.1);
-    removeBoard(ent, false);
-    clearBoards();
-    sfx.correct();
-    $('question').innerHTML = q.full;
-    $('question').style.borderColor = 'var(--good)';
-    const praise = pick(['BETUL! 🎉', 'HEBAT! 🌟', 'BAGUS! 👍', 'TERBAIK! 🏆', 'PANDAI! 🧠']);
-    showBanner(`${praise}<small>${q.full} &nbsp;(+${pts})</small>`, 'var(--good)');
-    const levelUp = S.correct % CORRECT_PER_LEVEL === 0;
-    if (levelUp) {
-      S.level++;
-      setTimeout(() => { if (S.running) { sfx.level(); showBanner(`NAIK LEVEL ${S.level}! 🚀`, 'var(--accent)'); } }, 900);
-    }
-    updateHud();
-    setTimeout(() => { if (S.running) newQuestion(); }, levelUp ? 2000 : 1100);
-  } else {
-    S.wrong++; S.streak = 0; q.wrongTries++;
-    const { wrongTries, locked, tmax, ...gen } = q;
-    S.missed.set(q.full, gen);
-    sfx.wrong();
-    const p = ent.mesh.position;
-    spawnZombie(p.x, p.z, vText(ent.value));
-    removeBoard(ent, false);
-    const hint = q.wrongTries >= 2 ? `Petunjuk: ${q.hint}` : 'Jawapan salah jadi zombi! Tembak dia!';
-    showBanner(`SALAH! 🧟<small>${hint}</small>`, 'var(--bad)', q.wrongTries >= 2 ? 2800 : 1400);
-    updateHud();
-  }
-}
-
-function hitZombie(z, point) {
-  z.hp--; z.flash = 0.12;
-  burst(point, [0x4ade80, 0x15803d], 8, 3, 0.4);
-  tmpV.copy(z.g.position).setY(0).normalize();
-  z.g.position.addScaledVector(tmpV, z.runner ? 0.6 : 0.35);
-  if (z.hp <= 0) {
-    z.state = 'dying'; z.t = 0; S.kills++; S.score += z.runner ? 10 : 5;
-    sfx.killZ();
-    const hi = hittables.indexOf(z.g); if (hi >= 0) hittables.splice(hi, 1);
-    updateHud();
-  } else sfx.hitZ();
-}
-
-function hurtPlayer(z) {
-  S.hearts--; shake = 0.4;
-  sfx.hurt();
-  try { navigator.vibrate && navigator.vibrate(250); } catch {}
-  const dmg = $('damage'); dmg.style.opacity = 1; setTimeout(() => (dmg.style.opacity = 0), 250);
-  burst(z.g.position.clone().setY(1.4), [0x4ade80, 0x166534], 20, 4, 0.6);
-  removeZombie(z);
-  updateHud();
-  if (S.hearts <= 0) gameOver();
-  else showBanner(`ADUH! 🧟<small>Zombi ${z.value} menggigit kamu!</small>`, 'var(--bad)', 1200);
-}
-
-/* =========================================================
-   HUD / banners / screens
-   ========================================================= */
-let bannerTimer = 0;
-function showBanner(html, color, ms = 1300) {
-  const el = $('banner');
-  el.innerHTML = html; el.style.color = color; el.style.border = `3px solid ${color}`;
-  el.classList.add('show');
-  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
-}
-function updateHud() {
-  $('hearts').textContent = '❤️'.repeat(Math.max(0, S.hearts)) + '🖤'.repeat(Math.max(0, S.maxHearts - S.hearts));
-  $('score').textContent = S.score;
-  $('level').textContent = S.level;
-  $('streak').textContent = S.streak;
-}
-function showScreen(id) {
-  for (const s of ['menu', 'pause', 'over', 'settings']) $(s).classList.toggle('on', s === id);
-  const playing = id === null;
-  $('hud').classList.toggle('on', playing || id === 'pause' || (id === 'settings' && S.running));
-  $('fireBtn').classList.toggle('on', playing && isTouch);
-  $('pauseBtn').classList.toggle('on', playing);
-  $('centerBtn').classList.toggle('on', playing && isTouch);
-  document.body.classList.toggle('playing', playing);
-}
-
-/* ---------- Menu ---------- */
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const topicsEl = $('topics'), yearsEl = $('years'), tablesEl = $('tables');
-TOPICS.forEach((t) => {
-  const b = document.createElement('button'); b.className = 'chip small'; b.textContent = t.label; b.dataset.t = t.id;
-  b.onclick = () => { const s = new Set(S.topics); s.has(t.id) ? s.delete(t.id) : s.add(t.id); S.topics = TOPICS.map((x) => x.id).filter((x) => s.has(x)); renderMenu(); };
-  topicsEl.appendChild(b);
-});
-const allTopics = document.createElement('button'); allTopics.className = 'chip small'; allTopics.textContent = '🎲 Campur semua';
-allTopics.onclick = () => { S.topics = TOPICS.map((x) => x.id); renderMenu(); };
-topicsEl.appendChild(allTopics);
-for (let y = 2; y <= 6; y++) {
-  const b = document.createElement('button'); b.className = 'chip small'; b.textContent = y; b.dataset.y = y;
-  b.onclick = () => { S.year = y; S.tables = [...YEAR_TABLES[y]]; renderMenu(); };
-  yearsEl.appendChild(b);
-}
-for (let i = 1; i <= 12; i++) {
-  const btn = document.createElement('button');
-  btn.className = 'chip'; btn.textContent = i; btn.dataset.n = i;
-  btn.onclick = () => { const s = new Set(S.tables); s.has(i) ? s.delete(i) : s.add(i); S.tables = [...s].sort((x, y) => x - y); renderMenu(); };
-  tablesEl.appendChild(btn);
-}
-$('allBtn').onclick = () => { S.tables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; renderMenu(); };
-$('noneBtn').onclick = () => { S.tables = []; renderMenu(); };
-document.querySelectorAll('#diffs .chip').forEach((b) => { b.onclick = () => { S.diff = b.dataset.d; renderMenu(); }; });
-function renderMenu() {
-  topicsEl.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', S.topics.includes(b.dataset.t)));
-  allTopics.classList.toggle('on', S.topics.length === TOPICS.length);
-  yearsEl.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', +b.dataset.y === S.year));
-  tablesEl.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', S.tables.includes(+b.dataset.n)));
-  document.querySelectorAll('#diffs .chip').forEach((b) => b.classList.toggle('on', b.dataset.d === S.diff));
-  const usesTables = S.topics.includes('darab') || S.topics.includes('bahagi');
-  $('tablesCol').style.opacity = usesTables ? 1 : 0.35;
-  $('tablesCol').style.pointerEvents = usesTables ? 'auto' : 'none';
-  const best = store.get('sz_best', 0);
-  $('best').textContent = best ? `🏆 Markah tertinggi: ${best}` : '';
-  $('menuErr').textContent = '';
-}
-$('welcome').textContent = `Hai ${PLAYER_NAME}! 🧟 Serangan Zombi! Tembak jawapan yang betul 🎯`;
-renderMenu();
-
-$('startBtn').onclick = () => {
-  if (!S.topics.length) { $('menuErr').textContent = 'Pilih sekurang-kurangnya satu topik!'; return; }
-  const usesTables = S.topics.includes('darab') || S.topics.includes('bahagi');
-  if (usesTables && !S.tables.length) { $('menuErr').textContent = 'Pilih sekurang-kurangnya satu sifir!'; return; }
-  store.set('sz_tables', S.tables); store.set('sz_diff', S.diff); store.set('sz_year', S.year); store.set('sz_topics', S.topics);
-  askMotionPermission();
-  goFullscreen();
-  startGame();
-};
-
-function goFullscreen() {
-  if (!isTouch) return;
-  const el = document.documentElement;
-  try {
-    const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
-    if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
-  } catch {}
-}
-
-function resetWorld() { clearBoards(); [...zombies].forEach(removeZombie); }
-
-function startGame() {
-  audio();
-  resetWorld();
-  const d = DIFF[S.diff];
-  Object.assign(S, { running: true, paused: false, score: 0, hearts: d.hearts, maxHearts: d.hearts, streak: 0, bestStreak: 0,
-    correct: 0, wrong: 0, kills: 0, level: 1, missed: new Map(), lastFull: '' });
-  yaw = 0; pitch = 0;
-  $('timer').style.display = d.qTime ? 'block' : 'none';
-  updateHud();
-  showScreen(null);
-  newQuestion();
-  if (isTouch) {
-    $('lookHint').textContent = SET.gyro && gyroSeen ? '📱 Gerakkan telefon untuk membidik' : '👆 Leret skrin untuk membidik';
-    $('lookHint').classList.add('show'); setTimeout(() => $('lookHint').classList.remove('show'), 3500);
-  }
-}
-
-function gameOver() {
-  S.running = false;
-  sfx.over();
-  if (document.pointerLockElement) document.exitPointerLock();
-  const best = Math.max(store.get('sz_best', 0), S.score);
-  store.set('sz_best', best);
-  $('oScore').textContent = S.score; $('oCorrect').textContent = S.correct; $('oWrong').textContent = S.wrong;
-  $('oKills').textContent = S.kills; $('oBest').textContent = best;
-  const acc = S.correct + S.wrong ? Math.round((S.correct / (S.correct + S.wrong)) * 100) : 0;
-  $('overMsg').textContent = S.score >= best && S.score > 0
-    ? `🏆 MARKAH TERTINGGI BARU! Ketepatan ${acc}%`
-    : `Ketepatan ${acc}% • Rentetan terbaik ${S.bestStreak} 🔥`;
-  const rev = $('review'); rev.innerHTML = '';
-  [...S.missed.values()].forEach((g) => { const s = document.createElement('span'); s.className = 'item'; s.innerHTML = g.full; rev.appendChild(s); });
-  $('reviewWrap').style.display = S.missed.size ? 'block' : 'none';
-  setTimeout(() => showScreen('over'), 700);
-}
-
-function pauseGame() {
-  if (!S.running || S.paused) return;
-  S.paused = true;
-  if (document.pointerLockElement) document.exitPointerLock();
-  showScreen('pause');
-}
-function resumeGame() { S.paused = false; showScreen(null); }
-$('pauseBtn').onclick = pauseGame;
-$('resumeBtn').onclick = resumeGame;
-$('quitBtn').onclick = () => { S.running = false; S.paused = false; resetWorld(); renderMenu(); showScreen('menu'); };
-$('againBtn').onclick = () => { goFullscreen(); startGame(); };
-$('menuBtn').onclick = () => { resetWorld(); renderMenu(); showScreen('menu'); };
-$('centerBtn').onclick = () => { yaw = 0; pitch = 0; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
-
-/* ---------- Settings ---------- */
-let settingsFrom = 'menu';
-const onOff = (v) => (v ? 'Hidup' : 'Mati');
-function renderSettings() {
-  $('sTouch').value = SET.touch; $('oTouch').textContent = `${(+SET.touch).toFixed(1)}×`;
-  $('sGyroSens').value = SET.gyroSens; $('oGyro').textContent = `${(+SET.gyroSens).toFixed(1)}×`;
-  for (const [id, k] of [['sGyro', 'gyro'], ['sInvX', 'invX'], ['sInvY', 'invY'], ['sAssist', 'assist'], ['sSound', 'sound']]) {
-    $(id).textContent = onOff(SET[k]); $(id).classList.toggle('on', !!SET[k]);
-  }
-  $('gyroStatus').textContent = gyroSeen
-    ? '✅ Giroskop dikesan. Pegang telefon di depan muka dan pusing badan untuk membidik.'
-    : (isTouch ? '⚠ Giroskop belum dikesan. Gerakkan telefon sedikit, atau guna leret skrin.' : 'Giroskop hanya untuk telefon / tablet.');
-}
-function saveSettings() { store.set('sz_set', SET); renderSettings(); }
-$('sTouch').oninput = (e) => { SET.touch = +e.target.value; saveSettings(); };
-$('sGyroSens').oninput = (e) => { SET.gyroSens = +e.target.value; saveSettings(); };
-for (const [id, k] of [['sGyro', 'gyro'], ['sInvX', 'invX'], ['sInvY', 'invY'], ['sAssist', 'assist'], ['sSound', 'sound']]) {
-  $(id).onclick = () => { SET[k] = !SET[k]; if (k === 'gyro' && SET.gyro) askMotionPermission(); saveSettings(); };
-}
-function openSettings(from) { settingsFrom = from; renderSettings(); showScreen('settings'); }
-$('settingsBtn').onclick = () => openSettings('menu');
-$('pauseSettingsBtn').onclick = () => openSettings('pause');
-$('settingsDone').onclick = () => showScreen(settingsFrom);
-
-/* =========================================================
-   Controls: gyroscope + touch-drag to aim, fire button; mouse on desktop
-   ========================================================= */
-let yaw = 0, pitch = 0;
-const YAW_MAX = 1.35, PITCH_MIN = -0.45, PITCH_MAX = 0.55;
-let lookId = null, lastX = 0, lastY = 0;
-const canvas = renderer.domElement;
-
-function look(dx, dy, sens) {
-  yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw - dx * sens));
-  pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch - dy * sens));
-}
-
-// Gyroscope: integrate the phone's rotation rate, converted to screen axes.
-let gyroSeen = false;
-function askMotionPermission() {
-  try {
-    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
-      DeviceMotionEvent.requestPermission().catch(() => {});
-    }
-  } catch {}
-}
-window.addEventListener('devicemotion', (e) => {
-  const r = e.rotationRate;
-  if (!r || r.beta == null || r.gamma == null) return;
-  if (!gyroSeen && (Math.abs(r.beta) + Math.abs(r.gamma) + Math.abs(r.alpha || 0)) > 0) {
-    gyroSeen = true; if ($('settings').classList.contains('on')) renderSettings();
-  }
-  if (!SET.gyro || !S.running || S.paused) return;
-  let dt = e.interval || 16;
-  dt = dt > 1 ? dt / 1000 : dt;           // spec says ms; some old browsers give seconds
-  dt = Math.min(dt, 0.1);
-  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180;
-  const c = Math.cos(ang), s = Math.sin(ang);
-  // rotationRate: beta = around device X, gamma = around device Y (deg/s)
-  const aboutScreenX = r.beta * c - r.gamma * s;   // tilting up / down
-  const aboutScreenY = r.beta * s + r.gamma * c;   // turning left / right
-  const k = (Math.PI / 180) * SET.gyroSens * dt;
-  yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw + aboutScreenY * k * (SET.invX ? -1 : 1)));
-  pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch + aboutScreenX * k * (SET.invY ? -1 : 1)));
-});
-
-canvas.addEventListener('pointerdown', (e) => {
-  if (!S.running || S.paused) return;
-  if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement !== canvas) { canvas.requestPointerLock && canvas.requestPointerLock(); }
-    else if (e.button === 0) fire();
-    return;
-  }
-  if (lookId === null) { lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY; $('lookHint').classList.remove('show'); }
-});
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement === canvas && S.running && !S.paused) look(e.movementX, e.movementY, 0.0022 * SET.touch);
-    return;
-  }
-  if (e.pointerId !== lookId) return;
-  const sens = (2.6 / Math.max(innerWidth, innerHeight)) * SET.touch;
-  look(e.clientX - lastX, e.clientY - lastY, sens);
-  lastX = e.clientX; lastY = e.clientY;
-});
-const endLook = (e) => { if (e.pointerId === lookId) lookId = null; };
-window.addEventListener('pointerup', endLook);
-window.addEventListener('pointercancel', endLook);
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.running && !S.paused && !isTouch) pauseGame(); });
-
-const fireBtn = $('fireBtn');
-fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fireBtn.classList.add('down'); fire(); });
-['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => fireBtn.addEventListener(t, () => fireBtn.classList.remove('down')));
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); fire(); }
-  if (e.code === 'KeyP') S.paused ? resumeGame() : pauseGame();
-  if (!S.running || S.paused) return;
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') look(-40, 0, 0.005);
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') look(40, 0, 0.005);
-  if (e.code === 'ArrowUp' || e.code === 'KeyW') look(0, -40, 0.005);
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') look(0, 40, 0.005);
-});
-window.addEventListener('contextmenu', (e) => e.preventDefault());
-
-/* =========================================================
-   Main loop
-   ========================================================= */
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.fov = w / h < 1 ? 85 : 70;
-  camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize); resize();
-
-const clock = new THREE.Clock();
-let menuSpin = 0;
-function update(dt) {
-  const t = clock.elapsedTime;
-  const d = DIFF[S.diff];
-  if (S.q && S.q.tmax && !S.q.locked) {
-    S.qTimer -= dt;
-    const frac = Math.max(0, S.qTimer / S.q.tmax);
-    const bar = $('timer').firstElementChild;
-    bar.style.width = (frac * 100) + '%';
-    bar.style.background = frac < 0.3 ? 'var(--bad)' : 'var(--accent)';
-    if (S.qTimer <= 0) {
-      S.qTimer = S.q.tmax;
-      const wrongs = boards.filter((b) => b.alive && !b.correct);
-      if (wrongs.length) { const w = pick(wrongs); spawnZombie(w.mesh.position.x, w.mesh.position.z, vText(w.value)); removeBoard(w, false); }
-      else { const a = rand(-0.8, 0.8); spawnZombie(Math.sin(a) * 16, -Math.cos(a) * 16, '?'); }
-      S.streak = 0; updateHud();
-      showBanner('MASA TAMAT! ⏰<small>Cepat, zombi datang!</small>', 'var(--bad)');
-    }
-  }
-  for (const b of boards) {
-    b.t += dt;
-    const s = Math.min(1, b.t * 3);
-    b.mesh.scale.setScalar(s < 1 ? s * (1.2 - 0.2 * s) : 1);
-    b.mesh.position.y = b.baseY + Math.sin(t * 1.6 + b.phase) * 0.18;
-    b.mesh.lookAt(camera.position);
-  }
-  for (let i = zombies.length - 1; i >= 0; i--) {
-    const z = zombies[i];
-    z.t += dt;
-    if (z.spawn < 1) { z.spawn = Math.min(1, z.spawn + dt * 2.5); z.g.scale.setScalar(z.spawn * 1.45); }
-    if (z.flash > 0) {
-      z.flash -= dt;
-      const on = z.flash > 0;
-      for (const m of Object.values(z.mats)) m.emissive.setHex(on ? 0xff2020 : 0x000000);
-    }
-    if (z.state === 'walk') {
-      const pos = z.g.position;
-      const dist = Math.hypot(pos.x, pos.z);
-      if (dist < 1.6) { hurtPlayer(z); continue; }
-      const step = z.speed * dt * (z.spawn < 1 ? 0.2 : 1);
-      pos.x -= (pos.x / dist) * step; pos.z -= (pos.z / dist) * step;
-      z.g.lookAt(camera.position.x, 0, camera.position.z);
-      const freq = z.runner ? 11 : 6 * z.speed;
-      const sw = Math.sin(z.t * freq);
-      const swing = z.runner ? 0.95 : 0.6;
-      z.legs[0].rotation.x = sw * swing; z.legs[1].rotation.x = -sw * swing;
-      if (z.runner) { z.arms[0].rotation.x = -0.5 + sw * 0.6; z.arms[1].rotation.x = -0.5 - sw * 0.6; }
-      else { z.arms[0].rotation.x = -0.1 + Math.sin(z.t * 3) * 0.15; z.arms[1].rotation.x = -0.1 - Math.sin(z.t * 3) * 0.15; }
-      z.g.position.y = Math.abs(sw) * (z.runner ? 0.12 : 0.06);
-      z.groanAt -= dt; if (z.groanAt <= 0) { z.groanAt = rand(3, 6); if (dist < 12) (z.runner ? sfx.screech : sfx.groan)(); }
-    } else if (z.state === 'dying') {
-      z.g.rotation.x = Math.max(-Math.PI / 2, -z.t * 4);
-      z.label.visible = false;
-      if (z.t > 0.5) z.g.position.y -= dt * 1.5;
-      if (z.t > 1.3) removeZombie(z);
-    }
-  }
-  $('crosshair').classList.toggle('lock', !!findTarget());
-}
-
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  if (S.running && !S.paused) update(dt);
-  if (!S.running && !$('over').classList.contains('on')) { menuSpin += dt * 0.12; yaw = Math.sin(menuSpin) * 0.6; pitch = 0.05; }
-  shake = Math.max(0, shake - dt);
-  camera.rotation.y = yaw + (shake ? rand(-1, 1) * shake * 0.08 : 0);
-  camera.rotation.x = pitch + (shake ? rand(-1, 1) * shake * 0.08 : 0);
-  recoil = Math.max(0, recoil - dt * 8);
-  gun.position.set(GUN_REST.x, GUN_REST.y + Math.sin(clock.elapsedTime * 2) * 0.006, GUN_REST.z + recoil * 0.08);
-  gun.rotation.x = recoil * 0.25;
-  updateParticles(dt);
-  for (let i = tracers.length - 1; i >= 0; i--) {
-    const tr = tracers[i]; tr.life -= dt; tr.line.material.opacity = Math.max(0, tr.life / 0.08);
-    if (tr.life <= 0) { scene.remove(tr.line); tr.line.geometry.dispose(); tr.line.material.dispose(); tracers.splice(i, 1); }
-  }
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-
-// Offline support (installable on Android home screen)
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self && !window.Capacitor) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
-// Test hook
-window.__sz = { S, SET, GEN, buildChoices, boards, zombies, fire, setAim: (y, p) => { yaw = y; pitch = p; }, getAim: () => [yaw, pitch] };
-</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
